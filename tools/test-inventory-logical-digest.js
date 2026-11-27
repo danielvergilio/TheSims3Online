@@ -1,0 +1,18 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'probe/NetworkInventory.cs'), 'utf8');
+const start = source.indexOf('        private static ulong LogicalNetworkInventoryDigest(');
+const end = source.indexOf('        private static bool RestoreOwnNetworkInventory(', start);
+if (start < 0 || end < start) throw Error('Production logical inventory digest was not found.');
+const generated = path.join(root, 'artifacts/InventoryLogicalDigestProduction.cs');
+fs.writeFileSync(generated, 'using System;using System.Collections.Generic;using System.Globalization;using Sims3.Gameplay.Actors;namespace TS3MultiplayerObservation { public partial class Bootstrap {\n' + source.slice(start, end) + '\n}}\n');
+const executable = path.join(root, 'artifacts/InventoryLogicalDigestHarness.exe');
+const compile = spawnSync('C:/Windows/Microsoft.NET/Framework/v4.0.30319/csc.exe', ['/nologo', '/out:' + executable, generated, path.join(root, 'tools/tests/InventoryLogicalDigestHarness.cs')], {stdio: 'inherit'});
+if (compile.error) throw compile.error;
+if (compile.status !== 0) process.exit(compile.status || 1);
+const test = spawnSync(executable, [], {stdio: 'inherit'});
+if (test.error) throw test.error;
+if (test.status === 0) fs.unlinkSync(executable);
+process.exit(test.status || 0);

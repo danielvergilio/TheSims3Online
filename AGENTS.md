@@ -1,0 +1,14 @@
+# Regras do projeto
+
+- Agir com agilidade e sem overengineering: mudanças simples pedem solução direta, reutilização do código existente e validação focada. Investigação extensa só quando a dificuldade real, como REA/Ghidra, exigir. Não sacrificar qualidade.
+- Ler cada pedido, agrupar assuntos relacionados e executar em ordem de dependência. Evitar expandir escopo, repetir testes sem motivo ou criar camadas genéricas para uma mudança pequena.
+- Antes de investigar novamente APIs do TS3, consultar [NRAAS-CONSULTA.md](NRAAS-CONSULTA.md) e as fontes locais indicadas. O NRaas é referência; não é prova do comportamento da nossa versão do jogo.
+- Ambiente Windows nativo/PowerShell. Usar `rg`, `npm.cmd`/`npx.cmd`; não presumir Bash/WSL. Transformações complexas devem ficar em scripts JavaScript, não em comandos PowerShell inline.
+- Preservar mudanças existentes e segredos. Não instalar dependências, mudar branches, commitar, enviar ou apagar arquivos sem necessidade/autorização.
+- Validar o resultado com compilação/testes pertinentes e `git diff --check`. Se as fontes estiverem fora do índice, usar também a cópia anterior para revisão.
+- Abrir/operar o jogo quando autorizado pelo usuário. Os testes reais desta rodada foram autorizados; usar cópias descartáveis do save e preservar o original.
+- Rede: consultar REDE-E-SERVIDOR.md. O fluxo atual usa identidades/commits do servidor e caches locais separados; manter o teste de duas instancias no mesmo PC nesse mesmo caminho, sem ressuscitar host/guest ou pasta comum dos prototipos antigos.
+- Versao e conteudo: consultar JOGO-BASE-E-VERSAO.md. Politica confirmada: ultima versao de cada edicao suportada, com build permitida por canal, sem exigir exclusivamente EA App. O suporte implementado atualmente e Steam e base-only; a bridge filtra a descoberta de produtos por processo e o bootstrap verifica as flags nativas reais. Nao fingir desativacao alterando o cache gerenciado nem habilitar EA1.69 sem portar/validar a bridge.
+- Sincronizacao e retorno: consultar SINCRONIZACAO-E-RECUPERACAO.md antes de alterar protocolo, relogio, claims ou bootstrap. O fluxo /2 usa novas encarnacoes e checkpoints confirmados; nao reaplicar comandos antigos nem criar outro Sim aleatorio ao recuperar uma identidade existente.
+- Documentos: consultar PERFIL-TEMPORARIO.md. Todo launcher oficial cria um runtime limpo por processo, com somente preferencias e pacote MP; nunca voltar a copiar Mods/CC pessoais ou usar Documentos reais como pasta do jogo. Manter identityDocuments estavel e separado de documents temporario para preservar reconexao/locks.
+- Desempenho: consultar PERFORMANCE-MULTIPLAYER.md. Reutilizar apenas metadados imutaveis e trabalho redundante; filas, inventarios e guards devem continuar consultando estado vivo. Nao trocar protecoes de sincronizacao por cadencias menores sem evidencia. Medicoes isoladas nao comprovam FPS no TS3.

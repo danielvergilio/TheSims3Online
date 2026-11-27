@@ -1,0 +1,16 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const {spawnSync} = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const source = fs.readFileSync(path.join(root, 'artifacts/performance-before-20261101/ring_bridge.root.before.cpp'), 'utf8');
+const start = source.indexOf('static void DrainManagedLog('), end = source.indexOf('static void ServiceNativeMailbox(', start);
+if (start < 0 || end < start) throw Error('Saved native reference is unavailable.');
+fs.writeFileSync(path.join(root, 'artifacts/native/managed-log-baseline.h'), source.slice(start, end).replace('DrainManagedLog(', 'DrainManagedLogBaseline('));
+const compile = spawnSync('cmd.exe', ['/d', '/c', 'native\\build_log_performance_test.cmd'], {cwd: root, stdio: 'inherit'});
+if (compile.error) throw compile.error; if (compile.status !== 0) process.exit(compile.status || 1);
+const result = spawnSync(path.join(root, 'artifacts/native/test_log_performance.exe'), [], {cwd: root, encoding: 'utf8'});
+if (result.error) throw result.error;
+process.stdout.write(result.stdout || ''); process.stderr.write(result.stderr || '');
+if (result.status !== 0) process.exit(result.status || 1);
+const report = JSON.parse(result.stdout.trim().split(/\r?\n/).at(-1));
+fs.writeFileSync(path.join(root, 'artifacts/performance-native-logs.json'), JSON.stringify({...report, actualGameLaunched: false}, null, 2) + '\n');

@@ -1,0 +1,14 @@
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),id=process.argv[2];
+if(!/^\d+$/.test(id||''))throw Error('Expected archived runtime ID');
+const dir=path.join(root,'artifacts/save-resume-investigation/runtime',id);
+const log=fs.readFileSync(path.join(dir,'s3mm.log'),'utf8');
+const integrity=JSON.parse(fs.readFileSync(path.join(dir,'save-integrity.json'),'utf8'));
+const receipt=JSON.parse(fs.readFileSync(path.join(root,'artifacts/save-resume-investigation/yield-census/installation.json'),'utf8'));
+const build=JSON.parse(fs.readFileSync(path.join(root,'artifacts/save-resume-investigation/yield-census/build.json'),'utf8'));
+const summary=/TS3MP_YIELD_CENSUS census samples=(\d+) nativeSamples=(\d+) saveableSamples=(\d+) sawRunning=True/.exec(log);
+const checks={sampledRunningTask:!!summary&&Number(summary[1])>0,completedGoHome:/TS3MP_YIELD_CENSUS observation .*failed=False cancelled=False atHome=True queueCount=0 current=none/.test(log),noProbeFailure:!log.includes('TS3MP_YIELD_CENSUS FAILED'),baselineUnchanged:integrity.baselineUnchanged===true,copyUnchanged:integrity.copyUnchanged===true,diagnosticRemoved:receipt.status==='removed'&&!fs.existsSync(receipt.target),installedBuildMatches:receipt.sha256===build.dllSha256};
+const result={run:id,checks,passed:Object.values(checks).every(Boolean),counts:summary?{samples:+summary[1],nativeSamples:+summary[2],saveableSamples:+summary[3]}:null,observedSignatures:log.split(/\r?\n/).filter(l=>l.includes('TS3MP_YIELD_CENSUS sample actor=')),limits:'Read-only context census during GoHome; no task serialization/restoration, native graph capture or late-join proof'};
+fs.writeFileSync(path.join(root,'artifacts/save-resume-investigation/yield-census/runtime-validation.json'),JSON.stringify(result,null,2)+'\n');
+console.log(JSON.stringify({passed:result.passed,checks,counts:result.counts}));
+if(!result.passed)process.exitCode=1;

@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const target = 'C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3W.exe';
+const expected = '10b2423e2368e161774462b0ef1960231ad0af298d564a7bb6a6e78c5e880609';
+const actual = crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex');
+if (actual !== expected) throw new Error(`Versao nao reconhecida: ${actual}`);
+const pid = process.argv[2];
+if (!/^\d+$/.test(pid || '')) throw new Error('Informe o PID do TS3W.exe.');
+const result = spawnSync('artifacts/native/inspect_simulator.exe', [pid], { stdio: 'inherit' });
+if (result.error) throw result.error;
+process.exitCode = result.status ?? 1;

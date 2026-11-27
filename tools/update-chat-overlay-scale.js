@@ -1,0 +1,12 @@
+const fs = require('node:fs');
+const crypto = require('node:crypto');
+const source = 'artifacts/native/TS3ChatOverlay-real.asi';
+const target = 'C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3ChatOverlay.asi';
+const backup = 'artifacts/TS3ChatOverlay-first-network.asi';
+const expected = '3915706bf5806628406c6ae8c79f136b277a52b51979982c5834323b29b2500b';
+const hash = p => crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex');
+if (hash(target) !== expected || fs.existsSync(backup)) throw Error('Overlay instalado mudou ou backup existente; preservado.');
+fs.copyFileSync(target, backup, fs.constants.COPYFILE_EXCL);
+fs.copyFileSync(source, target);
+if (hash(target) !== hash(source)) throw Error('Copia nao confere.');
+console.log(`Overlay atualizado: ${hash(target)}`);

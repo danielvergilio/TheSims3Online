@@ -1,0 +1,64 @@
+artifacts/
+evidencias-rea*.json
+multiplayer.config.json
+
+# Generated compiler and tool output outside artifacts/.
+**/bin/
+**/obj/
+.vs/
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.log
+*.mdmp
+*.dmp
+*.bak
+*.tmp
+*.wire
+
+# Never publish game saves, third-party packages or compiled mods by accident.
+*.sims3/
+*.nhd
+*.package
+!release/TS3MultiplayerObservation-v35.package
+*.s3sa
+*.asi
+*.dll
+*.exe
+*.lib
+*.gbf
+*.db
+*.zip
+*.7z
+
+# Generated local disassembly; the scripts that produce it remain source.
+scripts/*.asm.txt
+
+# Separate browser experiment and obsolete one-off installers/mutators.
+web-port/
+tools/install-v*.js
+tools/deploy-bridge-v*.js
+tools/install-autoload-package.js
+tools/install-bridge-probe.js
+tools/install-mutex-diagnostic.js
+tools/install-second-instance-test.js
+tools/install-test-profile-hook.js
+tools/install-tutorial-check.js
+tools/prepare-second-game.js
+tools/prepare-v35-release.js
+tools/set-test-world-options.js
+tools/set-windowed.js
+tools/update-bridge-package.js
+tools/freeze-network-runtime-evidence.js
+tools/register-project-guidance.js
+tools/run-native-task-decompile.js
+native/autoload_probe.cpp
+
+# Local credentials or configuration, if added later.
+.env
+.env.*
+!.env.example
+*.pem
+*.pfx
+*.key

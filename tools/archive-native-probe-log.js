@@ -1,0 +1,14 @@
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),{loadConfig}=require('./network-client');
+require('./network-launcher').assertGamesClosed();
+const [run,kind]=process.argv.slice(2),names={route:'TS3MP.NativeRouteProof.log',empty:'TS3MP.NativePersistProof.log',routeexport:'TS3MP.NativeRouteExport.log',routeimport:'TS3MP.NativeRouteImport.log',routerebind:'TS3MP.NativeRouteRebind.log',nativedb:'TS3MP.MemoryDatabaseProbe.log',dbtransport:'TS3MP.MemoryDbTransport.log',durable:'TS3MP.DurablePreload.log'};
+assert(/^\d+$/.test(run));assert(names[kind]);
+const source=path.join(path.dirname(loadConfig().gameExecutable),names[kind]);
+const destination=path.join(root,'artifacts/save-resume-investigation/runtime',run,kind==='durable'?'durable-preload.log':'native-proof.log');
+assert(fs.existsSync(path.join(path.dirname(destination),'run.json')));
+const bytes=fs.readFileSync(source),hash=crypto.createHash('sha256').update(bytes).digest('hex');
+fs.writeFileSync(destination,bytes,{flag:'wx'});
+assert.deepEqual(fs.readFileSync(destination),fs.readFileSync(source));
+fs.unlinkSync(source);
+fs.writeFileSync(destination+'.receipt.json',JSON.stringify({source,destination,sha256:hash,sourceRemoved:true},null,2)+'\n');
+console.log(JSON.stringify({destination,sha256:hash,sourceRemoved:true}));
