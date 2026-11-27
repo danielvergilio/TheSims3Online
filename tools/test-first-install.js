@@ -20,7 +20,7 @@ try {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.equal(hash(path.join(gameBin, 'TS3RingBridge.asi')), hash(sourceBridge));
   assert.equal(hash(path.join(gameBin, 'TS3ChatOverlay.asi')), hash(sourceOverlay));
-  console.log('Primeira instalacao: bridge e overlay copiados e hashes conferidos em Game/Bin descartavel.');
+  console.log('First installation: bridge and overlay copied and hashes verified in a disposable Game/Bin fixture.');
 } finally {
   if (fixture.startsWith(tempRoot + path.sep) && path.basename(fixture).startsWith('ts3mp-first-install-'))
     fs.rmSync(fixture, {recursive: true, force: false});

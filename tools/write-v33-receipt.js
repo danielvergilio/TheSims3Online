@@ -89,6 +89,6 @@ const report = [
   '[Recibo JSON](artifacts/v33-validation.json) · [Inventário estrutural](artifacts/interaction-coverage-audit.json)',
   '',
 ].join('\n');
-fs.writeFileSync(path.join(root, 'VALIDACAO-V33.md'), report, 'utf8');
+fs.writeFileSync(path.join(root, 'artifacts/v33-validation.generated.md'), report, 'utf8');
 console.log(JSON.stringify({version: receipt.version, session: receipt.session, packageSha256: expectedPackage,
   commonLot: receipt.runtime.commonLot, players: receipt.runtime.players.map(player => player.name)}, null, 2));

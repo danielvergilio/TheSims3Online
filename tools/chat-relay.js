@@ -1,7 +1,7 @@
 const net = require('node:net');
 const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
-const eventLabels = new Map([[2, 'selecionou um Sim'], [0xffffffb0, 'iniciou uma interacao'], [0xfffffff4, 'enfileirou uma interacao'], [0xfffffff3, 'cancelou uma interacao'], [0xffffffe0, 'alterou um objeto'], [0xffffffe4, 'removeu um objeto'], [0xffffffe5, 'alterou paredes']]);
+const eventLabels = new Map([[2, 'selected a Sim'], [0xffffffb0, 'started an interaction'], [0xfffffff4, 'queued an interaction'], [0xfffffff3, 'canceled an interaction'], [0xffffffe0, 'changed an object'], [0xffffffe4, 'removed an object'], [0xffffffe5, 'changed walls']]);
 
 // The chat connection is independent of the simulation-event connection.
 function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null } = {}) {
@@ -38,7 +38,7 @@ function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null
   }
   function newName() {
     let name;
-    do { name = `Jogador-${crypto.randomInt(100000, 1000000)}`; } while (names.has(name));
+    do { name = `Player-${crypto.randomInt(100000, 1000000)}`; } while (names.has(name));
     names.add(name); return name;
   }
   const server = net.createServer(socket => {
@@ -59,11 +59,11 @@ function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null
           if (authenticate && !identity) return socket.destroy();
           if (!sessionNames.has(session)) sessionNames.set(session, identity ? identity.name : newName());
           peer = { pid: match[1], name: sessionNames.get(session), socket, ready: false };
-          for (const other of clients.values()) socket.write(frame(`Sistema: ${other.name} ${other.ready ? 'esta pronto' : 'esta carregando'}.`));
+          for (const other of clients.values()) socket.write(frame(`System: ${other.name} ${other.ready ? 'is ready' : 'is loading'}.`));
           clients.set(peer.pid, peer);
           socket.write(`WELCOME ${peer.name}\n`);
-          broadcast(`Sistema: ${peer.name} entrou e esta carregando.`);
-          if (gameConnections.get(peer.pid)) socket.write(frame('Sistema: ponte de sincronizacao do jogo conectada.'));
+          broadcast(`System: ${peer.name} joined and is loading.`);
+          if (gameConnections.get(peer.pid)) socket.write(frame('System: game synchronization bridge connected.'));
           for (const known of clients.values()) publishPlayer(known, socket);
           publishPlayer(peer);
         } else if (line.startsWith('SAY ')) {
@@ -80,7 +80,7 @@ function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null
             if (sim && sim !== '0') {
               const bubble = `BUBBLE ${sim} ${Buffer.from(message, 'utf8').toString('base64')}\n`;
               for (const recipient of clients.values()) if (!recipient.socket.destroyed) recipient.socket.write(bubble);
-            } else socket.write(frame('Sistema: selecione um Sim para exibir a mensagem sobre ele.'));
+            } else socket.write(frame('System: select a Sim to display the message above them.'));
           }
         } else return socket.destroy();
       }
@@ -88,7 +88,7 @@ function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null
     socket.on('close', () => {
       if (!peer || clients.get(peer.pid) !== peer) return;
       clients.delete(peer.pid);
-      broadcast(`Sistema: ${peer.name} saiu.`);
+      broadcast(`System: ${peer.name} left.`);
     });
   });
   function observeEvent(event) {
@@ -104,23 +104,23 @@ function createChatRelay({ host = '127.0.0.1', port = 47638, authenticate = null
       const announcement = `${event.source}:${event.sim}`;
       if (!spawnAnnouncements.has(announcement)) {
         spawnAnnouncements.add(announcement);
-        broadcast(`Sistema: ${peer.name} apareceu no mundo.`);
+        broadcast(`System: ${peer.name} appeared in the world.`);
       }
       return;
     }
     if (!peer.ready && (type === 0xfffffff2 || type === 0xffffffde || (type === 0xffffffe6 && event.sim === '5'))) {
-      peer.ready = true; broadcast(`Sistema: ${peer.name} carregou o mundo e esta pronto.`);
+      peer.ready = true; broadcast(`System: ${peer.name} loaded the world and is ready.`);
     }
     const label = eventLabels.get(type);
-    if (label) broadcast(`Sistema: ${peer.name} ${label}.`);
-    else if (type < 0xffffffe0 && type !== 0xffffffde) broadcast(`Sistema: ${peer.name}: evento do jogo #${type}.`);
+    if (label) broadcast(`System: ${peer.name} ${label}.`);
+    else if (type < 0xffffffe0 && type !== 0xffffffde) broadcast(`System: ${peer.name}: game event #${type}.`);
   }
   function observeConnection(session, connected) {
     const pid = session.split('-')[0];
     if (connected && gameSessions.get(pid) !== session) { gameSessions.set(pid, session); selectedSims.delete(pid); }
     gameConnections.set(pid, connected);
     const peer = clients.get(pid);
-    if (peer) broadcast(connected ? `Sistema: ponte de jogo de ${peer.name} conectada.` : `Sistema: ${peer.name} foi desconectado/saiu.`);
+    if (peer) broadcast(connected ? `System: ${peer.name}'s game bridge connected.` : `System: ${peer.name} disconnected or left.`);
     if (!connected) {
       const sim = selectedSims.get(pid);
       if (sim) for (const client of clients.values()) if (!client.socket.destroyed) client.socket.write(`REMOVE ${sim}\n`);

@@ -1,0 +1,35 @@
+{
+  "files": [
+    {
+      "file": "release/TS3RingBridge.asi",
+      "bytes": 248832,
+      "sha256": "a2ac713430f7672eae3a7896552aaad46d7ef59ae3f0cda3ae25b17f9eb70451",
+      "source": "artifacts/native/TS3RingBridge.asi"
+    },
+    {
+      "file": "release/TS3ChatOverlay.asi",
+      "bytes": 1288192,
+      "sha256": "6c71cf1d6560a53539db8e1c44af55ef809c1b1d51b5724aa62fa16f059a8e61",
+      "source": "artifacts/native/TS3ChatOverlay-real.asi"
+    },
+    {
+      "file": "release/TS3WindowLayout.exe",
+      "bytes": 92160,
+      "sha256": "8a8a30f13a739d5a71c333f06fabf60179cfec4e17e9f9be374af85e413b47fb",
+      "source": "artifacts/native/TS3WindowLayout.exe"
+    },
+    {
+      "file": "release/IMGUI-LICENSE.txt",
+      "bytes": 1104,
+      "sha256": "55e058cc5899e6077a819ad1005d6d1f4528f65ae100795c9692f9fa6525a8ce",
+      "source": "artifacts/chat-deps/imgui/LICENSE.txt"
+    },
+    {
+      "file": "release/MINHOOK-LICENSE.txt",
+      "bytes": 4446,
+      "sha256": "4f21f857550d7be854da6ea5f2da4e6775ca4e3fbb535e4f3d961c47d0bf3335",
+      "source": "artifacts/chat-deps/minhook/LICENSE.txt"
+    }
+  ],
+  "scope": "First-party native bridge, chat overlay and window layout; no game DLL or third-party ASI loader."
+}

@@ -1,59 +1,56 @@
 <!-- project-agility-rule -->
-Regra permanente: agir com agilidade, evitar overengineering, reutilizar o existente e validar de forma focada; aprofundar com REA/Ghidra apenas quando necessário. Consulte AGENTS.md e NRAAS-CONSULTA.md na raiz do projeto.
+Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md and NRAAS-REFERENCE.md in the project root.
 
-# Política comum da sessão multiplayer
+# Common multiplayer session policy
 
-O preflight `ensureSessionPolicy(documentsRoots)` de `tools/session-policy.js` aplica o mesmo conjunto de opções de gameplay a todos os perfis antes de abrir o jogo. Ele preserva outras opções (gráficos, resolução, áudio), verifica todos os arquivos antes de escrever, cria backups exclusivos ao lado de cada `Options.ini` e valida o resultado. Executá-lo de novo sem mudanças não cria outro backup.
+The `ensureSessionPolicy(documentsRoots)` preflight from `tools/session-policy.js` applies the same set of gameplay options to all profiles before opening the game. It preserves other options (graphics, resolution, audio), checks all files before writing, creates unique backups next to each `Options.ini` and validates the result. Running it again without changes does not create another backup.
 
-`probe/SessionPolicy.cs` aplica os controles correspondentes no simulador, após o mundo carregar, após a criação/importação dos jogadores e nas verificações periódicas chamadas pelo mod.
+`probe/SessionPolicy.cs` applies the corresponding controls in the simulator, after the world loads, after creating/importing players and in periodic checks called by the mod.
 
-| Sistema | Opções comuns | Controle gerenciado |
+| System | Common Options | Managed control |
 |---|---|---|
-| Sims e pets | autonomia UI 0; selecionado desativado | `AutonomyRestrictions.SetLevel(OffForAllSims)` e `SetPetLevel(OffForAllSims)` |
-| História EA | `EnableStoryProgression=0` | `StoryProgressionService.SetMode(Disabled)` remove seu alarme |
-| Envelhecimento | `EnableAging=0` | `AgingManager.Singleton.Enabled=false` desagenda transições e aborta tarefas de age-up |
-| População de pets/celebridades | `EnablePets=0`, `EnableCelebrities=0` | Chaves consumidas pelas demografias de história; não removem Sims existentes |
-| Clima | neblina, chuva, neve e granizo 0 | `SetWeatherEnabled(false)` e reset da fila quando necessário |
-| Estações | somente verão habilitado | `SetSeasonEnabled` e `ForceRequestSeason(Summer)` quando necessário |
-| Lua | ciclo e fase automática 0; fase configurada 4 | `EndLunarCycle` e `ForceLunarPhase(4)` fixam lua nova e retiram callbacks do ciclo |
-| Tutoriais | tutorial e introdução 0 | Opções compartilhadas no `DeviceConfig` |
-| Minimização | `SimWhileMinimized=1` | O launcher deve passar também `-SimWhileMinimized:true`, pois o consumidor nativo examinado lê a chave de inicialização |
+| Sims and pets | autonomy UI 0; selected disabled | `AutonomyRestrictions.SetLevel(OffForAllSims)` and `SetPetLevel(OffForAllSims)` |
+| EA History | `EnableStoryProgression=0` | `StoryProgressionService.SetMode(Disabled)` removes your alarm |
+| Aging | `EnableAging=0` | `AgingManager.Singleton.Enabled=false` unschedules transitions and aborts age-up tasks |
+| Pet/celebrity population | `EnablePets=0`, `EnableCelebrities=0` | Keys consumed by history demographics; do not remove existing Sims |
+| Climate | fog, rain, snow and hail 0 | `SetWeatherEnabled(false)` and reset the queue when necessary |
+| Seasons | only summer enabled | `SetSeasonEnabled` and `ForceRequestSeason(Summer)` when necessary |
+| Moon | automatic cycle and phase 0; configured phase 4 | `EndLunarCycle` and `ForceLunarPhase(4)` fix new moon and remove cycle callbacks |
+| Tutorials | tutorial and introduction 0 | Shared options in `DeviceConfig` |
+| Minimization | `SimWhileMinimized=1` | The launcher must also pass `-SimWhileMinimized:true`, as the examined native consumer reads the launch key |
 
-**A diferença entre a UI e a API é relevante:** `autonomylevel=0` no INI não é o enum `OffForAllSims`. `OptionsModel.GetAutonomyLevelSavedOption()` mapeia UI 0 para enum `One=2`. A política utiliza diretamente o enum `OffForAllSims=0` em todas as instâncias.
+**The difference between the UI and the API is relevant:** `autonomylevel=0` in the INI is not the `OffForAllSims` enum. `OptionsModel.GetAutonomyLevelSavedOption()` maps UI 0 to enum `One=2`. The policy directly uses the enum `OffForAllSims=0` in all instances.
 
-`LogSessionPolicy()` registra os níveis reais de autonomia, o estado do gerenciador de envelhecimento, o modo privado do serviço de história quando a reflexão estiver disponível, a fase lunar e os valores de configuração consultados. Não substitui a verificação de aplicação dos comandos nem estabelece sincronização completa de todos os timers do motor.
+`LogSessionPolicy()` records the actual autonomy levels, the state of the aging manager, the private mode of the history service when reflection is available, the lunar phase, and the queried configuration values. It does not replace checking the application of commands or establish complete synchronization of all engine timers.
 
-## Evidência nas DLLs extraídas
+## Evidence in the extracted DLLs
 
-- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:1999611`: mapeamento da autonomia salva.
-- `artifacts/AutonomyRestrictions.il`: enum e controles diretos da autonomia.
-- `artifacts/multiplayer-options/StoryProgressionService.il:265`: `SetMode`; `Schedule` remove alarmes em Disabled.
+- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:1999611`: mapping of saved autonomy.
+- `artifacts/AutonomyRestrictions.il`: enum and direct autonomy controls.
+- `artifacts/multiplayer-options/StoryProgressionService.il:265`: `SetMode`; `Schedule` removes alarms in Disabled.
 - `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:1972554`: `AgingManager.Enabled`.
-- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:374451`: controle dos tipos de clima.
+- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:374451`: control of weather types.
 - `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:2625932`: `EndLunarCycle`.
-- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:1864343`: chave `EnablePets` na demografia de população de pets.
+- `artifacts/autoload-managed/managed-flow-Sims3GameplaySystems-all.il:1864343`: `EnablePets` key in pet population demographics.
+## Fixed speed and player restrictions
 
-## Velocidade fixa e restrições dos jogadores
+`probe/SessionClock.cs` sets Normal speed, no request/clock state packets. In Live mode, after the player is selected, first compare the current speed and use `Gameflow.SetGameSpeed(Normal, Automation)` if necessary. Then use `Gameflow.LockGameSpeed(Normal)`. The API locks control in the engine and prompts the UI with `locked=true`; speed buttons are disabled. A subsequent change simply schedules a new conference in the simulator.
 
-`probe/SessionClock.cs` fixa a velocidade Normal, sem pacotes de solicitação/estado de relógio. No modo Live, após o jogador estar selecionado, primeiro compara a velocidade atual e usa `Gameflow.SetGameSpeed(Normal, Automation)` se necessário. Em seguida usa `Gameflow.LockGameSpeed(Normal)`. A API trava o controle no motor e avisa a UI com `locked=true`; os botões de velocidade são desabilitados. Uma mudança posterior apenas agenda nova conferência no simulador.
+The policy respects a lock belonging to loading, CAS or engine dialog. Does not use the GameStates context to force execution of a state that should be temporarily blocked. `SimWhileMinimized=1` and the corresponding native argument handle pausing by minimization.
 
-A política respeita um lock pertencente a carregamento, CAS ou diálogo do motor. Não usa o contexto GameStates para forçar a execução de um estado que deve estar temporariamente bloqueado. `SimWhileMinimized=1` e o argumento nativo correspondente tratam a pausa por minimização.
+`probe/SessionRestrictions.cs` disables the build/buy buttons with `HudController.EnableBuildMode/EnableBuyMode`, turns off the batch editing flags, `sAlwaysAllowBuildBuy`, testing cheats and MovieMaker cheats. A residual entry into Build/Buy schedules a return to Live. The flags of the changed lots are saved for restoration when the world closes.
 
-`probe/SessionRestrictions.cs` desabilita os botões de construir/comprar com `HudController.EnableBuildMode/EnableBuyMode`, desliga os flags de edição dos lotes, `sAlwaysAllowBuildBuy`, testing cheats e MovieMaker cheats. Uma entrada residual em Build/Buy agenda retorno ao Live. Os flags dos lotes alterados são guardados para restauração no encerramento do mundo.
+The public cheat console and Build/Buy input shortcuts also need to be consumed by the native layer before reaching the engine; the internal commands used by the mod remain registered. Don't just turn off `testingCheatsEnabled` to prevent normal commands like money/clock in the console.
 
-Os atalhos públicos de console de cheats e entrada em Build/Buy precisam também ser consumidos pela camada nativa antes de chegar ao motor; os comandos internos utilizados pelo mod permanecem registrados. Não basta desligar `testingCheatsEnabled` para impedir comandos normais como dinheiro/relógio no console.
+`SimClock.CurrentTicks` sums simulator ticks, start and advance ticks. The public setters `StartTime` and `TicksAdvanced` also change the native clock; they do not realign, by themselves, all alarms and interaction states. Therefore, correcting the displayed time does not prove synchronization of the simulation. These setters are not used by this policy.
 
-`SimClock.CurrentTicks` soma ticks do simulador, início e ticks avançados. Os setters públicos `StartTime` e `TicksAdvanced` também alteram o relógio nativo; não realinham, por si só, todos os alarmes e estados de interações. Portanto, acertar a hora exibida não prova sincronização da simulação. Esses setters não são usados por esta política.
+## Validation
 
-## Validação
+A mod crash in multiplayer stops bootstrap and replication, writes code/motif, and publishes a fatal request independent of the file channel. The native bridge presents a Windows alert and only terminates that instance after the warning is acknowledged. This covers invalid configuration, incomplete initialization, codec error, command transport/apply failure, and internal exceptions. User cancellation, normal preemption, and route failure from the game itself continue in the normal cycle of interaction.
 
-Uma falha do mod no modo multiplayer interrompe o bootstrap e a replicação, grava o código/motivo e publica um pedido fatal independente do canal de arquivos. A ponte nativa apresenta um alerta do Windows e encerra somente aquela instância após o aviso ser confirmado. Isso cobre configuração inválida, inicialização incompleta, erro do codec, falha de transporte/aplicação de comando e exceções internas. Cancelamento de usuário, preempção normal e falha de rota do próprio jogo continuam no ciclo normal da interação.
-
-O canal fatal usa offset 21200 (state 0, flags 4, código UTF-16 em 8 e mensagem em 136), sem esperar Simulator.Sleep ou uma operação de IO ocupada. Testes gerenciados e nativos verificam o mesmo layout, publicação única, aceite antes do diálogo e encerramento apenas do processo correspondente. Os watchdogs nativos aplicam limites de 15 minutos sem o componente de scripts e 60 segundos sem relay com o mundo ativo; carregamento e saída normal não consomem esse segundo prazo. O mod não salva automaticamente ao falhar.
-
+The fatal channel uses offset 21200 (state 0, flags 4, UTF-16 code at 8 and message at 136), without waiting for Simulator.Sleep or a busy IO operation. Managed and native tests verify the same layout, single publish, accept before dialog, and terminate only the corresponding process. Native watchdogs apply limits of 15 minutes without the scripting component and 60 seconds without relay with the world active; normal charging and output do not consume this second period. The mod does not auto-save on failure.
 ```powershell
 node .\tools\session-policy.test.js
 node .\scripts\check-session-policy-build.js
 ```
-
-Os testes exercitam perfis temporários, preservação das preferências locais, idempotência, backups, igualdade das chaves e recusa de chaves duplicadas. O check C# compila os partials atuais de `Bootstrap` em um artefato separado, usando apenas as referências extraídas do jogo.
+The tests exercise temporary profiles, preservation of local preferences, idempotence, backups, key equality and refusal of duplicate keys. The C# check compiles the current `Bootstrap` partials into a separate artifact, using only the references extracted from the game.

@@ -95,7 +95,7 @@ async function prepare(options = {}) {
     ...(previous && previous.reference ? {reference: previous.reference} : {})};
   if (options.reference) {
     const data = fs.readFileSync(path.resolve(options.reference));
-    const destination = path.join(root, 'REFERENCIA-FERRAMENTAS-MULTIPLAYER.md');
+    const destination = path.join(directory, 'reference.md');
     writeVerified(destination, data);
     manifest.reference = {file: path.relative(root, destination), sha256: sha256(data)};
   }

@@ -68,8 +68,8 @@ DWORD WINAPI Run(LPVOID) {
     GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
         reinterpret_cast<LPCWSTR>(&Run), &pinnedModule);
     const TS3Network::Configuration network = TS3Network::ReadConfiguration();
-    if (network.mode && !network.valid) { QueueLine("Sistema: configuracao de servidor invalida."); return 0; }
-    WSADATA data{}; if (WSAStartup(MAKEWORD(2, 2), &data)) { QueueLine("Sistema: rede indisponivel."); return 0; }
+    if (network.mode && !network.valid) { QueueLine("System: invalid server configuration."); return 0; }
+    WSADATA data{}; if (WSAStartup(MAKEWORD(2, 2), &data)) { QueueLine("System: network unavailable."); return 0; }
     while (running) {
         SOCKET socketHandle = TS3Network::Connect(network.mode ? network.host : L"127.0.0.1", network.chatPort);
         if (socketHandle == INVALID_SOCKET) { Sleep(1000); continue; }
@@ -127,7 +127,7 @@ DWORD WINAPI Run(LPVOID) {
                 }
             }
         }
-        if (connected.exchange(false)) QueueLine("Sistema: conexao interrompida; tentando reconectar.");
+        if (connected.exchange(false)) QueueLine("System: connection lost; retrying.");
         { std::lock_guard<std::mutex> lock(mutex); players.clear(); }
         closesocket(socketHandle);
         if (running) Sleep(1000);

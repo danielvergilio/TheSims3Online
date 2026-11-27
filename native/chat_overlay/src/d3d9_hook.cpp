@@ -82,7 +82,7 @@ bool InitializeImGui(IDirect3DDevice9* device) {
 
     D3DDEVICE_CREATION_PARAMETERS params{};
     if (FAILED(device->GetCreationParameters(&params)) || !params.hFocusWindow) {
-        Logger::Error("Não foi possível obter a janela do jogo.");
+        Logger::Error("Could not find the game window.");
         g_installing.store(false);
         return false;
     }
@@ -96,7 +96,7 @@ bool InitializeImGui(IDirect3DDevice9* device) {
     ImGui::StyleColorsDark();
 
     if (!ImGui_ImplWin32_Init(g_gameWindow) || !ImGui_ImplDX9_Init(device)) {
-        Logger::Error("Falha ao inicializar os backends do ImGui.");
+        Logger::Error("Failed to initialize ImGui backends.");
         ImGui::DestroyContext();
         g_installing.store(false);
         return false;
@@ -107,7 +107,7 @@ bool InitializeImGui(IDirect3DDevice9* device) {
         SetWindowLongPtr(g_gameWindow, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(HookedWndProc))
     );
     if (!g_originalWndProc && GetLastError() != ERROR_SUCCESS) {
-        Logger::Error("Falha ao instalar o hook de teclado/mouse.");
+        Logger::Error("Failed to install the keyboard/mouse hook.");
         ImGui_ImplDX9_Shutdown();
         ImGui_ImplWin32_Shutdown();
         ImGui::DestroyContext();
@@ -118,7 +118,7 @@ bool InitializeImGui(IDirect3DDevice9* device) {
     ChatOverlay::Initialize(g_gameWindow);
     g_initialized.store(true);
     g_installing.store(false);
-    Logger::Info("ImGui inicializado dentro do TS3.");
+    Logger::Info("ImGui initialized inside TS3.");
     return true;
 }
 
@@ -212,21 +212,21 @@ bool Install() {
     void* endScene = nullptr;
     void* reset = nullptr;
     if (!GetDeviceMethods(&endScene, &reset)) {
-        Logger::Error("Falha ao localizar os métodos do Direct3D 9.");
+        Logger::Error("Failed to locate Direct3D 9 methods.");
         return false;
     }
     if (MH_Initialize() != MH_OK) {
-        Logger::Error("MH_Initialize falhou.");
+        Logger::Error("MH_Initialize failed.");
         return false;
     }
     if (MH_CreateHook(endScene, &HookedEndScene, reinterpret_cast<void**>(&g_originalEndScene)) != MH_OK ||
         MH_CreateHook(reset, &HookedReset, reinterpret_cast<void**>(&g_originalReset)) != MH_OK) {
-        Logger::Error("Falha ao criar hooks Direct3D 9.");
+        Logger::Error("Failed to create Direct3D 9 hooks.");
         MH_Uninitialize();
         return false;
     }
     if (MH_EnableHook(MH_ALL_HOOKS) != MH_OK) {
-        Logger::Error("Falha ao habilitar hooks Direct3D 9.");
+        Logger::Error("Failed to enable Direct3D 9 hooks.");
         MH_Uninitialize();
         return false;
     }

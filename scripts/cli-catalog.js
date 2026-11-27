@@ -114,9 +114,9 @@ function build() {
   const md=[];
   md.push('# Argumentos do TS3W.exe — catálogo extraído do jogo','',`Análise de 30/10/2026. **${entries.length} nomes distintos**, reunindo consultas nativas e gerenciadas, e **${reviewed.families.length} famílias de nomes indexados**. Grafias que diferem só em caixa são agrupadas.`, '',
     '**Escopo:** esta é a lista de nomes recuperados do executável local e dos dez assemblies extraídos. A cobertura gerenciada foi verificada integralmente; a nativa inclui consultas diretas e tabelas revisadas, com lacunas explicitadas no fim. Não é uma alegação de que todas as opções funcionam nesta instalação nem de que não existam outros nomes dinâmicos.', '',
-    'Aplicação prática e decisões para o mod: [OPCOES-MULTIPLAYER.md](OPCOES-MULTIPLAYER.md).','',
+    'Aplicação prática e decisões para o mod: [MULTIPLAYER-OPTIONS.md](MULTIPLAYER-OPTIONS.md).','',
     '## Uso que já funcionou','', '```text','TS3W.exe -w -worldFile:"Sunset Valley.sims3"','```','',
-    'Somente `worldFile` com um save existente e `w` possuem validação anterior em execução real. Os demais resultados abaixo são estáticos; não foram ativados em massa. O autoload completo está em [ABRIR-DIRETO-NO-SAVE.md](ABRIR-DIRETO-NO-SAVE.md).','',
+    'Somente `worldFile` com um save existente e `w` possuem validação anterior em execução real. Os demais resultados abaixo são estáticos; não foram ativados em massa. O autoload completo está em [DIRECT-SAVE-STARTUP.md](DIRECT-SAVE-STARTUP.md).','',
     '## Como o parser funciona','',
     '- `0x58B65B` chama `0x58CD70` com a seção `Config`, após carregar os arquivos `.ini`. Os valores da linha de comando entram nessa seção.',
     '- O parser separa chave e valor por `:` ou `=` e remove um `-` inicial. A forma comprovada com espaços é `-worldFile:"Sunset Valley.sims3"`. Não foi demonstrado que `-chave valor`, `/chave` ou `--chave` sejam equivalentes.',
@@ -173,7 +173,8 @@ function build() {
     'node .\\scripts\\cli-catalog.js validate',
     '```','',
     'Os scripts usam Node, dumpbin e ILDASM já instalados; não executam o TS3W.exe. Caminhos e hash são específicos desta instalação. Os dumps ficam em artifacts/cli-arguments. Nenhuma dependência adicional foi instalada.','');
-  fs.writeFileSync(path.join(root,'ARGUMENTOS-TS3W.md'),md.join('\n'));
+  // Keep the historical Portuguese report local. The public guide is maintained in English.
+  fs.writeFileSync(path.join(out,'TS3W-ARGUMENTS.generated.md'),md.join('\n'));
   console.log(JSON.stringify(result.summary));
 }
 if (process.argv[2] === 'validate') {
@@ -189,8 +190,8 @@ if (process.argv[2] === 'validate') {
   assert.equal(result.entries.filter(e=>e.native.length).length,result.summary.nativeNames);
   assert.ok(result.entries.every(e=>e.native.length||e.managed.length));
   assert.ok(result.managedCoverage.every(c=>c.complete));
-  const md=fs.readFileSync(path.join(root,'ARGUMENTOS-TS3W.md'),'utf8');
-  assert.ok(md.includes(`**${result.summary.names} nomes distintos**`));
+  const md=fs.readFileSync(path.join(root,'TS3W-ARGUMENTS.md'),'utf8');
+  assert.ok(md.includes(`**${result.summary.names} distinct names**`));
   for(const e of result.entries) for(const s of e.spellings) assert.ok(md.includes('`'+s+'`'),`Missing ${s}`);
   assert.equal(result.entries.filter(e=>e.runtimeVerified).map(e=>e.name.toLowerCase()).sort().join(','),'w,worldfile');
   const parse=require('node:child_process').spawnSync(process.execPath,[path.join(root,'scripts/cli-native-inventory.js'),'resolve','0x5ec539','0x58aba0'],{encoding:'utf8',windowsHide:true});

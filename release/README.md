@@ -1,5 +1,12 @@
-# Pacote compilado do mod
+# Prebuilt first-party components
 
-`TS3MultiplayerObservation-v35.package` foi compilado do código nesta preparação, **sem** o asset NoIntroMaxis. Seu hash e tamanho constam em `manifest.json`. O pacote contém o mod C#; não contém o jogo completo, save baseline, bridge ASI, overlay ou S3MM. Um clone com este package sozinho não inicia o multiplayer. Este build não foi testado em jogo real nesta rodada.
+This directory contains the C# mod package without the optional NoIntroMaxis asset, the native bridge, the networked chat overlay, and the window layout executable. `manifest.json` and `native-manifest.json` record their sizes and SHA-256 hashes. These builds passed compilation and focused tests, but the newly staged combination has not been tested in the game in this round.
 
-O [guia de build e início](../SETUP-E-BUILD.md) ensina a gerar o package a partir do código com uma instalação própria do jogo e iniciar duas instâncias. Para reproduzir este candidato, use `node .\tools\build-player-spawn-package.js --without-nointro`.
+| File | Launcher destination |
+| --- | --- |
+| `TS3MultiplayerObservation-v35.package` | `artifacts/TS3MultiplayerObservation-v35.package`, then each temporary Documents profile under `Mods/Packages` |
+| `TS3RingBridge.asi` | `artifacts/native/TS3RingBridge.asi`, then the selected game's `Game/Bin` |
+| `TS3ChatOverlay.asi` | `artifacts/native/TS3ChatOverlay-real.asi`, then the selected game's `Game/Bin` |
+| `TS3WindowLayout.exe` | `artifacts/native/TS3WindowLayout.exe`; used by the local two-instance launcher |
+
+The overlay incorporates Dear ImGui and MinHook. Their license notices are included as `IMGUI-LICENSE.txt` and `MINHOOK-LICENSE.txt`. No EA game DLLs, save, upstream S3MM binary, or third-party ASI loader are included. See [setup and build](../SETUP-AND-BUILD.md) for the copy commands, dependencies, installation flow, and source rebuild instructions.

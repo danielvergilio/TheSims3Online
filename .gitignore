@@ -24,8 +24,11 @@ multiplayer.config.json
 !release/TS3MultiplayerObservation-v35.package
 *.s3sa
 *.asi
+!release/TS3RingBridge.asi
+!release/TS3ChatOverlay.asi
 *.dll
 *.exe
+!release/TS3WindowLayout.exe
 *.lib
 *.gbf
 *.db

@@ -1,95 +1,30 @@
-<!-- project-agility-rule -->
-Regra permanente: agir com agilidade, evitar overengineering, reutilizar o existente e validar de forma focada; aprofundar com REA/Ghidra apenas quando necessário. Consulte AGENTS.md e NRAAS-CONSULTA.md na raiz do projeto.
+# TheSims3Online chat overlay
 
-# TS3 Chat Overlay — protótipo ASI/ImGui
+This x86 ASI renders the multiplayer chat inside The Sims 3 through Direct3D 9 and Dear ImGui. It connects to the chat relay configured by the official launcher. `Insert` toggles the window. The overlay also renders player names and supported speech bubbles using state shared with `TS3RingBridge.asi`. The old local-only prototype described in earlier notes is no longer the current network flow.
 
-Prova de conceito de um chat visual dentro do The Sims 3, renderizado sobre DirectX 9 com Dear ImGui.
+## Files in the game installation
 
-## O que ele faz
+The official launcher copies these first-party binaries beside the selected game executable:
 
-- abre automaticamente ao entrar no jogo;
-- `Insert` mostra ou oculta a janela;
-- campo de texto com envio por Enter ou botão;
-- histórico com rolagem;
-- mensagens fake automáticas;
-- bloqueia teclado e mouse do jogo enquanto o ImGui está usando o input;
-- não usa `Sims3.UI`, `UILayout`, DLLs do TS3 ou `.package`;
-- não usa rede: tudo é local.
+```text
+The Sims 3\Game\Bin\TS3RingBridge.asi
+The Sims 3\Game\Bin\TS3ChatOverlay.asi
+```
 
-## Requisitos
+It reads source binaries from `artifacts/native/TS3RingBridge.asi` and `artifacts/native/TS3ChatOverlay-real.asi`; the [release directory](../../release/README.md) contains copies and hashes. A compatible third-party ASI loader must already be present in `Game\Bin`. The launcher also manages the separate upstream S3MM component when required. The C# mod package belongs in each clean temporary Documents profile, not in `Game\Bin`.
 
-1. Windows.
-2. Visual Studio 2022 com **Desenvolvimento para desktop com C++**.
-3. CMake disponível no terminal.
-4. Git disponível no terminal.
-5. Um ASI Loader já funcionando no `The Sims 3\Game\Bin`.
-6. Compilação obrigatoriamente **Win32/x86**.
+The overlay writes `Game\Bin\TS3ChatOverlay.log` next to its ASI. This log is local and excluded from Git. If it is missing after launch, first check the ASI loader and the target executable. If it exists but the window is absent, inspect the Direct3D hook messages and possible conflicts with other graphics hooks. A network disconnect is reported in the chat UI and retried; the chat relay is local by default.
 
-As dependências Dear ImGui e MinHook são baixadas automaticamente pelo CMake durante a primeira compilação.
+## Build from source
 
-## Compilar
-
-Abra PowerShell na raiz e execute:
+Use Visual Studio 2022 C++ Build Tools, CMake, and an x86/Win32 target from the repository root:
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\scripts\Build-Win32.ps1
+cmake -S .\native\chat_overlay -B .\artifacts\native\chat-overlay-build -A Win32
+cmake --build .\artifacts\native\chat-overlay-build --config Release
+Copy-Item .\artifacts\native\chat-overlay-build\Release\TS3ChatOverlay.asi .\artifacts\native\TS3ChatOverlay-real.asi
 ```
 
-Saída:
+The CMake build fetches the pinned Dear ImGui and MinHook versions. `native/build_chat_overlay.cmd` is an alternative when their sources already exist under `artifacts/chat-deps/`; it is not the clean-clone route. The official launcher verifies and installs the resulting ASI with the game closed. Do not run the standalone `scripts/Install.ps1` for the current multiplayer setup.
 
-```text
-dist\TS3ChatOverlay.asi
-```
-
-## Instalar
-
-Exemplo Steam:
-
-```powershell
-.\scripts\Install.ps1 -GameBin "C:\Program Files (x86)\Steam\steamapps\common\The Sims 3\Game\Bin"
-```
-
-Ou copie manualmente:
-
-```text
-dist\TS3ChatOverlay.asi
-```
-
-para:
-
-```text
-The Sims 3\Game\Bin
-```
-
-## Testar
-
-1. Inicie o TS3.
-2. Carregue um mundo.
-3. A janela deve aparecer no canto superior esquerdo.
-4. Pressione `Insert` para ocultar/mostrar.
-5. Digite uma mensagem e pressione Enter.
-
-## Diagnóstico
-
-O plugin cria:
-
-```text
-Game\Bin\TS3ChatOverlay.log
-```
-
-Se não aparecer janela:
-
-- se não existir log, o ASI Loader não carregou o plugin;
-- se o log parar antes de “Hooks Direct3D 9 instalados”, o hook falhou;
-- se chegar a “ImGui inicializado dentro do TS3”, o overlay está sendo renderizado e o problema tende a ser gráfico/conflito.
-
-## Compatibilidade
-
-- destinado ao executável DirectX 9 de 32 bits do TS3;
-- pode conflitar com outros plugins que substituem o `WndProc` ou fazem hook no mesmo `EndScene`;
-- DXVK pode alterar o comportamento do hook; teste inicialmente sem ele caso a janela não apareça.
-
-## Segurança do protótipo
-
-O projeto não modifica saves, Sims ou memória de gameplay. Ele apenas intercepta o frame de renderização e o input da janela para exibir o chat local.
+See [setup and build](../../SETUP-AND-BUILD.md) for the complete mod, bridge, S3MM, save, and two-instance procedure. The bundled overlay includes third-party code; its notices are in [release](../../release/README.md) and [dependency notes](LICENSE_NOTES.md).

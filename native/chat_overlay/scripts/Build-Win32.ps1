@@ -8,7 +8,7 @@ cmake -S $Root -B $Build -A Win32
 cmake --build $Build --config Release --parallel
 
 $Asi = Join-Path $Build "Release\TS3ChatOverlay.asi"
-if (!(Test-Path $Asi)) { throw "Compilação terminou, mas o .asi não foi encontrado: $Asi" }
+if (!(Test-Path $Asi)) { throw "Build finished, but the .asi file was not found: $Asi" }
 
 $Dist = Join-Path $Root "dist"
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null

@@ -5,8 +5,8 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Asi = Join-Path $Root "dist\TS3ChatOverlay.asi"
-if (!(Test-Path $Asi)) { throw "Compile primeiro executando scripts\Build-Win32.ps1" }
-if (!(Test-Path $GameBin)) { throw "Game\Bin não encontrado: $GameBin" }
+if (!(Test-Path $Asi)) { throw "Build the ASI with scripts\Build-Win32.ps1 first" }
+if (!(Test-Path $GameBin)) { throw "Game\Bin not found: $GameBin" }
 Copy-Item $Asi (Join-Path $GameBin "TS3ChatOverlay.asi") -Force
-Write-Host "Instalado em: $GameBin\TS3ChatOverlay.asi" -ForegroundColor Green
-Write-Host "É necessário já ter um ASI Loader funcionando no Game\Bin." -ForegroundColor Yellow
+Write-Host "Installed at: $GameBin\TS3ChatOverlay.asi" -ForegroundColor Green
+Write-Host "A working ASI loader must already be present in Game\Bin." -ForegroundColor Yellow

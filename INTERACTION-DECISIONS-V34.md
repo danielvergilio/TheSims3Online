@@ -1,19 +1,19 @@
-# Decisões e eventos — modelo síncrono v35
+# Decisions and events — synchronous model v35
 
-O RNG das ações multiplayer agora usa o modelo **TS3RNG2-SplitMix64 / seeded-synchronous**. Origem e réplica calculam a mesma sequência em memória. Não há publicação de draws, arquivos .rng, espera por pacotes ou Simulator.Sleep no hook IRandom.NextDouble. Esse modelo substitui o tape autoritativo anterior, que falhou no teste real quando uma chamada RNG ocorreu em contexto que não permite yield.
+The RNG of multiplayer actions now uses the **TS3RNG2-SplitMix64 / seeded-synchronous** model. Source and replica calculate the same sequence in memory. There is no publishing of draws, .rng files, waiting for packets or Simulator.Sleep in the IRandom.NextDouble hook. This model replaces the previous authoritative tape, which failed the real test when an RNG call occurred in a context that does not allow yield.
 
-## Contrato atual
+## Current contract
 
-- O comando ainda pertence ao jogador de origem. Para RNG de gameplay dentro de uma raiz comprovada, todas as instâncias usam uma função determinística compartilhada; não se usa o RandomGen original nesse domínio.
-- Start exige sPlayerSessionName já inicializado e calcula FNV-1a64 de `TS3RNG2-SplitMix64|sessionName`. Nenhum arquivo ou AppDomain é consultado para obter a seed.
-- A seed de cada stream combina identidade da sessão, Sim lógico da raiz, ID original do comando, Sim lógico que executa o membro, tipo/ordinal do membro e callsite. IDs locais de objetos/interações e o papel host/convidado não entram na seed.
-- Cada draw incrementa apenas o contador daquele stream. SplitMix64 faz operações UInt64 com overflow modular explícito; os 53 bits superiores são convertidos para double em [0,1).
-- HasPendingInteractionDecisions sempre retorna false. Poll mantém instalação do provedor, rastreamento causal e limpeza; não envia draws.
-- Pacotes antigos A9/AA/AB são incompatíveis e provocam RNG_PROTOCOL_MISMATCH explícito, sem ler metadados nem modificar o RNG. Todas as instâncias devem ser atualizadas juntas.
-- O provedor original é preservado para chamadas fora da raiz multiplayer comprovada, helpers do próprio mod, planejamento de rota local e os dois seletores de animação local comprovados. A seed global do jogo permanece intacta.
-- Instalação/restauração do wrapper usa a referência exata do provedor. Substituição por outro componente durante a sessão continua sendo erro de compatibilidade.
+- The command still belongs to the original player. For gameplay RNG within a proven root, all instances use a shared deterministic function; the original RandomGen is not used in this domain.
+- Start requires sPlayerSessionName already initialized and calculates FNV-1a64 from `TS3RNG2-SplitMix64|sessionName`. No file or AppDomain is consulted to obtain the seed.
+- The seed of each stream combines session identity, root logical Sim, original command ID, logical Sim executing member, member type/ordinal, and callsite. Local IDs of objects/interactions and the host/guest role do not enter the seed.
+- Each draw only increments the counter for that stream. SplitMix64 does UInt64 operations with explicit modular overflow; the upper 53 bits are converted to double at [0,1).
+- HasPendingInteractionDecisions always returns false. Poll maintains provider installation, causal tracking, and cleaning; does not send draws.
+- Old A9/AA/AB packages are incompatible and cause explicit RNG_PROTOCOL_MISMATCH, without reading metadata or modifying the RNG. All instances must be updated together.
+- The original provider is preserved for calls outside the proven multiplayer root, mod's own helpers, local route planning, and the two proven local animation selectors. The game's global seed remains intact.
+- Wrapper installation/restoration uses exact provider reference. Substitution with another component during the session remains a compatibility error.
 
-Em termos de implementação:
+In terms of implementation:
 
 `rootSeed = Mix64(sessionSeed XOR FNV64(rootSim + ":" + sourceCommand))`
 
@@ -21,44 +21,42 @@ Em termos de implementação:
 
 `draw[n] = (Mix64(streamSeed + 0x9e3779b97f4a7c15 * n) >> 11) / 2^53`
 
-Os multiplicadores do mixer são 0xbf58476d1ce4e5b9 e 0x94d049bb133111eb; n começa em 1. O descriptor completo continua validado ao reutilizar uma chave, sem mascarar colisões, corrupção ou limites do registro.
+The mixer multipliers are 0xbf58476d1ce4e5b9 and 0x94d049bb133111eb; n starts at 1. The full descriptor remains validated when reusing a key, without masking collisions, corruption, or record boundaries.
 
-## Contexto, partições e decisões tardias
+## Context, partitions and late decisions
 
-O ator da ação é comprovado por Simulator.CurrentTask == Sim.ObjectId e pela associação da CurrentInteraction a uma raiz registrada. O registro mantém root/command/actor/tipo/ordinal. Helpers do mod são suprimidos por task, não por uma flag global que sobreviva a yield.
+The actor of the action is proven by Simulator.CurrentTask == Sim.ObjectId and by associating the CurrentInteraction with a registered root. The registry maintains root/command/actor/tipo/ordinal. Mod helpers are suppressed by task, not by a global flag that survives yield.
 
-O callsite usa método e offset IL quando disponíveis. Sem offset, usa assinatura/pilha de métodos e sequência no membro; sem pilha utilizável, usa a sequência no membro e registra essa redução de capacidade. Esses fallbacks definem a chave determinística; não chamam aleatoriedade local para substituir uma decisão compartilhada ausente.
+The callsite uses IL method and offset when available. No offset, uses method signature/stack and sequence in the member; with no usable stack, uses the sequence in the member and records this capacity reduction. These fallbacks define the deterministic key; they do not call for local randomness to replace a missing shared decision.
 
-O planejamento de rotas pode seguir grafos diferentes por instância. A pilha é examinada até Sim.DoInteraction, incluindo helpers acima do componente. RoutingComponent/SimRoutingComponent e derivados/nested, Sims3.Gameplay.Routing.*, SimIFace.Route e wrappers de rota comprovados em Sim usam o RNG local.
+Route planning can follow different graphs per instance. The stack is scanned up to Sim.DoInteraction, including helpers above the component. RoutingComponent/SimRoutingComponent and derivatives/nested, Sims3.Gameplay.Routing.*, SimIFace.Route, and proven route wrappers in Sim use local RNG.
+Only IdleManager.ChoosePostureIdle and ChooseIdleFromType were classified as presentation local selectors. Choose animation/Jazz/loops/facial/thoughtballoon; read traits/mood/buffs and write presentation fields. Other methods and postures are not generally excluded.
 
-Somente IdleManager.ChoosePostureIdle e ChooseIdleFromType foram classificados como seletores locais de apresentação. Escolhem animação/Jazz/loops/facial/thoughtballoon; leem traits/mood/buffs e escrevem campos de apresentação. Outros métodos e posturas não são excluídos genericamente.
+The BeachTowel adapter only handles ShouldPutUpUmbrella and ShouldTurnOnStereo of BeachTowelPosture.EnterBeachTowel, in manual replay whose actor is the root owner and is not selectable. The manual/selectable branch of the source returns false before the RNG. The adapter encodes this same false in the replica's NPC call with a valid double below 1 that GetFloat(0,100) rounds to exactly 100; RandomChance uses strict less than comparison. Don't invent an owner's draw. Tunings outside [0,100] cause an explicit error. Vampires return true before this call; other types, methods, autonomous actions and participants from foreign roots are not adapted. Family, selection and tunings are not changed.
 
-O adaptador BeachTowel trata apenas ShouldPutUpUmbrella e ShouldTurnOnStereo de BeachTowelPosture.EnterBeachTowel, em replay manual cujo ator é o próprio dono da raiz e não é selecionável. O ramo manual/selectable da origem retorna false antes do RNG. O adaptador codifica esse mesmo false na chamada NPC da réplica com um double válido abaixo de 1 que GetFloat(0,100) arredonda para exatamente 100; RandomChance usa comparação estrita menor que. Não inventa um draw do owner. Tunings fora de [0,100] causam erro explícito. Vampiros retornam true antes dessa chamada; outros tipos, métodos, ações autônomas e participantes de raízes alheias não são adaptados. Família, seleção e tunings não são alterados.
+Phone.CallChat continues waiting for the late recipient and sending a definition copy with Receiver populated. The menu singleton remains intact. The causal queue observer remains based on existing callbacks and members; This RNG migration does not change the sending of manual commands.
 
-Phone.CallChat continua aguardando o destinatário tardio e enviando uma cópia de definição com Receiver preenchido. O singleton do menu permanece intacto. O observador causal de filas permanece baseado nos callbacks e membros existentes; esta migração do RNG não muda o envio de comandos manuais.
+## Events and diagnosis
 
-## Eventos e diagnóstico
+InteractionTrace records real IDs from EventTypeId and sends owner's journal AC with root, actor, type, target and scalar fields. A 128-key window compares local and received counters after releasing the group. Differences are diagnostic because EA emissions may depend on IsSelectable. The journal does not call EventTracker.SendEvent on the replica and does not duplicate rewards/buffs/situations.
 
-InteractionTrace registra IDs reais de EventTypeId e envia journal AC do owner com raiz, ator, tipo, alvo e campos escalares. Uma janela de 128 chaves compara contadores locais e recebidos após liberar o grupo. Diferenças são diagnósticas porque emissões EA podem depender de IsSelectable. O journal não chama EventTracker.SendEvent na réplica e não duplica recompensas/buffs/situações.
+## Evidence and limits
 
-## Evidência e limites
+- SimIFace-all.il:58209–58256: IRandom.NextDouble and RandomGen.gRandomGen.
+- ScriptCore-all.il:50001–50033: original provider and native Random_NextDoubleImpl.
+- GameplaySystems-all.il:1737507–1739487: RandomUtil delegates to RandomGen; System.Random overloads use their own instances.
+- GameplaySystems-all.il:231076–231140: Sim's task corresponds to its ObjectId.
+- GameplaySystems-all.il:1134297–1134757: CheckAndUpdateRouteForStations local planning.
+- GameplaySystems-all.il:1538337–1538395: selectable/NPC branches of BeachTowel.
+- GameplaySystems-all.il:1737691–1737717: strict comparison of RandomChance helpers.
+- GameplaySystems-all.il:212397–212427: IsSelectable is final and depends on ActiveActor/family.
+- GameplaySystems-all.il:2795345–2795560 and 2795690–2796387: idle selectors; copy focused on artifacts/decision-idle-evidence.il.
 
-- SimIFace-all.il:58209–58256: IRandom.NextDouble e RandomGen.gRandomGen.
-- ScriptCore-all.il:50001–50033: provedor original e Random_NextDoubleImpl nativo.
-- GameplaySystems-all.il:1737507–1739487: RandomUtil delega a RandomGen; overloads System.Random usam instâncias próprias.
-- GameplaySystems-all.il:231076–231140: task do Sim corresponde a seu ObjectId.
-- GameplaySystems-all.il:1134297–1134757: planejamento local CheckAndUpdateRouteForStations.
-- GameplaySystems-all.il:1538337–1538395: ramos selectable/NPC de BeachTowel.
-- GameplaySystems-all.il:1737691–1737717: comparação estrita dos helpers RandomChance.
-- GameplaySystems-all.il:212397–212427: IsSelectable é final e depende de ActiveActor/família.
-- GameplaySystems-all.il:2795345–2795560 e 2795690–2796387: seletores de idle; cópia focada em artifacts/decision-idle-evidence.il.
+The GameplaySystems/SimIFace/ScriptCore files above are the ILs extracted in artifacts/autoload-managed. Phone is documented at artifacts/cli-arguments/managed-Sims3GameplayObjects.il:487627–487875. The categorized static audit remains in artifacts/interaction-branch-audit-v34.json; static counts do not prove universal compatibility.
+The model eliminates the structural need for yield/IO within RNG. It does not by itself synchronize all states of the world nor correct any call graph differences. For the same stream, peers need to consume draws in the same order. Legitimate route and idle differences were partitioned; other IsSelectable branches, rootless tasks, System.Random itself, and native/Jazz randomness continue to require specific analysis. Ordinals depend on the same causal order of registration. Normal cancellation aborts without native or module fatal fallback; EA cleanup may log ScriptError.
 
-Os arquivos GameplaySystems/SimIFace/ScriptCore acima são os ILs extraídos em artifacts/autoload-managed. Phone está documentado em artifacts/cli-arguments/managed-Sims3GameplayObjects.il:487627–487875. A auditoria estática categorizada permanece em artifacts/interaction-branch-audit-v34.json; contagens estáticas não provam compatibilidade universal.
+## Focused validation
 
-O modelo elimina a necessidade estrutural de yield/IO dentro do RNG. Ele não sincroniza por si só todos os estados do mundo nem corrige qualquer diferença de call graph. Para um mesmo stream, os peers precisam consumir draws na mesma ordem. Diferenças legítimas de rotas e idles foram particionadas; outros ramos IsSelectable, tarefas sem raiz, System.Random próprio e aleatoriedade nativa/Jazz continuam exigindo análise específica. Ordinais dependem da mesma ordem causal de registro. Cancelamento normal aborta sem fallback nativo nem fatal do módulo; o cleanup EA pode registrar ScriptError.
+`node .\tools\test-interaction-decisions.js`: **94 assertions** against production modules. Simulator.Sleep throws NotSupportedException on every call; IO is prohibited during draws. Source and replica generate 2048 bit-identical values ​​with different local IDs and original providers. Session, actor, command, callsite and ordinal separate streams. Includes known vector SplitMix64, normal cancel, OwnerComplete, limits, conflicting descriptor, explicit rejection of old protocol, route/idle partitions, BeachTowel, Phone and journal.
 
-## Validação focada
-
-`node .\tools\test-interaction-decisions.js`: **94 assertions** contra os módulos de produção. Simulator.Sleep lança NotSupportedException em toda chamada; IO é proibido durante os draws. Origem e réplica geram 2.048 valores bit-idênticos com IDs locais e provedores originais diferentes. Sessão, ator, comando, callsite e ordinal separam streams. Inclui vetor conhecido SplitMix64, normal cancel, OwnerComplete, limites, descriptor conflitante, rejeição explícita de protocolo antigo, partições de rota/idle, BeachTowel, Phone e journal.
-
-`node .\tools\check-interaction-decisions.js`: produção completa compila contra DLLs e corlib EA. `node .\tools\check-selectable-branch-ea.js`: **7 assertions** executando RandomUtil/GetFloat reais das DLLs EA. Esses harnesses não abrem TS3W.exe; o reteste real é conduzido pelo processo principal.
+`node .\tools\check-interaction-decisions.js`: full production compiles against DLLs and corlib EA. `node .\tools\check-selectable-branch-ea.js`: **7 assertions** running actual RandomUtil/GetFloat from EA DLLs. These harnesses do not open TS3W.exe; the actual retest is driven by the main process.

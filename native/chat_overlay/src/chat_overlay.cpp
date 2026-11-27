@@ -94,7 +94,7 @@ void DrawPlayerNames() {
         const auto& anchor = anchors[i];
         if (!anchor.visible) continue;
         const auto player = std::find_if(players.begin(), players.end(), [&](const ChatNetwork::Player& item) { return item.sim == anchor.sim; });
-        const std::string name = player == players.end() ? "Jogador " + std::to_string(anchor.sim - 0x5453335000000000ULL) : player->name;
+        const std::string name = player == players.end() ? "Player " + std::to_string(anchor.sim - 0x5453335000000000ULL) : player->name;
         const ImVec2 size = ImGui::CalcTextSize(name.c_str());
         // Chat grows upward from the head; the permanent name stays below it.
         const ImVec2 p(anchor.x - size.x * 0.5f, anchor.y + 6.0f);
@@ -117,7 +117,7 @@ void SendInput() {
     const auto last = text.find_last_not_of(" \t\r\n");
     if (first == std::string::npos) return;
     text = text.substr(first, last - first + 1);
-    if (!ChatNetwork::Send(text)) { AddMessage("Sistema", "Chat desconectado ou fila cheia; mensagem nao enviada."); return; }
+    if (!ChatNetwork::Send(text)) { AddMessage("System", "Chat disconnected or queue full; message not sent."); return; }
     std::memset(g_input, 0, sizeof(g_input));
     g_focusInput = true;
 }
@@ -128,16 +128,16 @@ namespace ChatOverlay {
 void Initialize(HWND) {
     g_messages.clear();
     ChatNetwork::Start();
-    AddMessage("Sistema", "Conectando ao chat...");
-    AddMessage("Sistema", "Pressione Insert para mostrar ou ocultar.");
-    Logger::Info("ChatOverlay inicializado.");
+    AddMessage("System", "Connecting to chat...");
+    AddMessage("System", "Press Insert to show or hide chat.");
+    Logger::Info("ChatOverlay initialized.");
 }
 
 void Shutdown() {
     ChatNetwork::Stop();
     g_bubbleView = nullptr;
     g_messages.clear();
-    Logger::Info("ChatOverlay encerrado.");
+    Logger::Info("ChatOverlay shut down.");
 }
 
 void Toggle() {
@@ -174,18 +174,18 @@ void Render() {
     }
 
     const std::string name = ChatNetwork::Name();
-    ImGui::TextDisabled("%s | %s", name.empty() ? "Conectando" : name.c_str(), ChatNetwork::Connected() ? "conectado" : "desconectado");
+    ImGui::TextDisabled("%s | %s", name.empty() ? "Connecting" : name.c_str(), ChatNetwork::Connected() ? "connected" : "disconnected");
     ImGui::Separator();
 
     const float footer = ImGui::GetFrameHeightWithSpacing() + 8.0f;
     if (ImGui::BeginChild("ChatHistory", ImVec2(0, -footer), true, ImGuiWindowFlags_HorizontalScrollbar)) {
         for (const Message& message : g_messages) {
-            if (message.author == "Sistema") {
+            if (message.author == "System") {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.65f, 0.78f, 1.0f, 1.0f));
             }
             if (message.author.empty()) ImGui::TextWrapped("%s", message.text.c_str());
             else ImGui::TextWrapped("%s: %s", message.author.c_str(), message.text.c_str());
-            if (message.author == "Sistema") ImGui::PopStyleColor();
+            if (message.author == "System") ImGui::PopStyleColor();
         }
         if (g_scrollToBottom) {
             ImGui::SetScrollHereY(1.0f);

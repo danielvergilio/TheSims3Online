@@ -1,0 +1,41 @@
+# GitHub publication inventory and limits
+
+Initial screening was performed on 27 November 2026 for [TheSims3Online](https://github.com/danielvergilio/TheSims3Online). This document records what is published, what stays local, and what a clean clone can reproduce. The maintainer chose to publish without a code license for now.
+
+## Inventory and exclusion decision
+
+The working directory originally contained **48,835 files and about 2.96 GB** outside `.git`. `artifacts/` accounted for **48,389 files and 2.78 GB**, including test saves, extracted EA references, builds, IL, Ghidra projects, logs, dumps, backups, local session credentials, and research evidence. Four root `evidencias-rea*.json` files added about 177 MB. These remain locally available for research but are **excluded from Git**. `.gitignore` also excludes generated compiler output, disassembly, game saves, private configuration, logs, and binaries except the reviewed first-party files under `release/`.
+
+| Group | Decision | Reason |
+| --- | --- | --- |
+| `probe/*.cs`, `native/*.cpp`, `native/chat_overlay/src/`, `tools/*.js`, probe scripts in `scripts/*.js` | Versioning candidates | Source required to continue and review work. Some old scripts must be read before running. |
+| Documents `.md`, `AGENTS.md`, XML/CMake and example configuration | Versioning candidates | Technical context and input for collaborators. Historical documents have their own dates/scope. |
+| `artifacts/`, `evidencias-rea*.json` | Excluded, kept locally | Large research evidence, often derived from the game or containing runtime information. |
+| `probe/obj/`, `probe/bin/`, root `.obj`, `scripts/*.asm.txt` | Excluded, kept locally | Generated build and disassembly output. |
+| `probe/resources/NoIntroMaxis.package` and extracted EA DLLs | Excluded | Game or third-party data; each contributor uses their own installation. |
+| `release/TS3MultiplayerObservation-v35.package` and `manifest.json` | Published | First-party mod package without NoIntro; size and SHA-256 recorded. No real-game test of this build in the current round. |
+| `release/TS3RingBridge.asi`, `TS3ChatOverlay.asi`, `TS3WindowLayout.exe`, `native-manifest.json` | Published | First-party native builds and hashes. The overlay's ImGui and MinHook license notices are published alongside them. |
+| Old `tools/install-v*` and `tools/deploy-bridge-v*` mutators | Excluded, kept locally | Version-specific installers with obsolete flows or local paths. |
+| `web-port/` | Excluded, kept locally | Separate browser experiment that does not execute the game engine. |
+| `multiplayer.config.json` | Excluded | Local paths and choices; use `multiplayer.config.example.json`. |
+
+Do not delete `artifacts/` indiscriminately: research reports refer to specific local hashes and logs. Before physical cleanup, archive a hash inventory and retain the evidence referenced by `LIVE-STATE-RESUME.md` and `SAVE-AND-RESUME.md`. Git exclusion already prevents accidental upload.
+
+## Limits of a clean clone
+
+1. **License:** the maintainer has chosen to publish without `LICENSE` for now. This allows inspection and collaboration on the terms of the platform, but does not grant a general license to reuse or redistribute. The license for third-party tools/SDKs does not transfer to the project.
+2. **Build and runtime prerequisites:** [SETUP-AND-BUILD.md](SETUP-AND-BUILD.md) documents extraction of ten DLLs from the supported Steam installation, mod packaging, native builds, S3MM preparation, and two-instance startup. The first-party package and native binaries are also in `release/`. Each player still needs their own game installation, baseline save, ASI loader, and S3MM dependencies. EA App/1.69 requires a separate port. EA DLLs are not published under the [EA user agreement](https://www.ea.com/legal/user-agreement).
+3. **Historical code:** The highest risk old installers and mutators were excluded from the first Git. Other diagnostics from previous versions still have fixed local paths; are in scope of source/research, but should not be advertised as current installation. Later review can archive them in a `legacy/` folder with its own instructions; this will require correcting references and was not done in this round.
+4. **Text privacy:** The initial review removed absolute local links and excluded scripts containing fixed local PIDs/paths. Continue checking new text for personal paths, secrets, and game-derived content; `.gitignore` cannot protect committed text.
+5. **Network Security:** Loopback default. Events/chat over TCP still require transport protection before public exposure. Publishing the code is not equivalent to making a public server available.
+6. **First screen:** [README.md](README.md) contains a ready-to-copy AI prompt and the verified clone URL `https://github.com/danielvergilio/TheSims3Online.git`.
+
+## Check before each push
+```powershell
+git status --short
+git ls-files --others --exclude-standard
+git diff --check
+git diff
+node .\scripts\check-github-readiness.js
+```
+Check any large file or binary listed individually. Review text files for tokens, personal paths, and game-derived content; do not publish complete logs. A clean clone test on another machine is still necessary to measure complete reproduction. A local test with pre-existing `artifacts/` does not demonstrate that someone else will be able to compile. Before adding new files, check the exact list of candidates.

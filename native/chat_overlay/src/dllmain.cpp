@@ -8,7 +8,7 @@ DWORD WINAPI StartPlugin(LPVOID) {
     Logger::Initialize();
     Logger::Info("TS3ChatOverlay carregado pelo ASI Loader.");
     if (!D3D9Hook::Install()) {
-        Logger::Error("O plugin não conseguiu instalar o overlay.");
+        Logger::Error("The plugin could not install the overlay.");
     }
     return 0;
 }

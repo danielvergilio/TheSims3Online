@@ -40,10 +40,10 @@ void Initialize() {
     const auto slash = path.find_last_of("\\/");
     path = (slash == std::string::npos ? std::string() : path.substr(0, slash + 1)) + "TS3ChatOverlay.log";
     g_log.open(path.c_str(), std::ios::out | std::ios::trunc);
-    Write("INFO", "Logger iniciado.");
+    Write("INFO", "Logger started.");
 }
 void Shutdown() {
-    Write("INFO", "Logger encerrado.");
+    Write("INFO", "Logger stopped.");
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_log.is_open()) g_log.close();
 }

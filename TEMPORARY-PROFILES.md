@@ -1,0 +1,38 @@
+<!-- project-agility-rule -->
+Permanent rule: agility without overengineering, reuse what exists and validate in a focused way. Consult AGENTS.md and NRAAS-REFERENCE.md.
+
+# Temporary documents for each start
+
+Post performance update: [MULTIPLAYER-PERFORMANCE.md](MULTIPLAYER-PERFORMANCE.md) records current hashes; The hashes in the validation below preserve the original step of the temporary profiles.
+
+Implemented on 11/01/2026. The official local peer, online client, restart, and reconnect shortcuts use a new per-process folder in `%LOCALAPPDATA%/TS3Multiplayer/runtime/<UUID>/Documents`. If LOCALAPPDATA is missing, use the system temporary folder. The personal profile and the old second profile are only sources of preferences and stable identifiers.
+
+The previous behavior was not a clean throwaway profile: the first player used Documents directly; the second reused `artifacts/second-game/Documents`, receiving personal packages via `prepareLocalTestContent`. This copy of mods no longer participates in the initialization flow.
+
+## Content allowed
+
+- Copies only `Options.ini`, applying the common autonomy/progression/aging policy. Without this file, generate `[Options]` with the policy.
+- Creates own `Mods/Resource.cfg`, allowing only `Packages/TS3MultiplayerObservation.package`, and copies the known multiplayer package from the artifacts.
+- Create new Saves and Library. The world comes from the server via HTTP, without copying each player's local saves.
+- Does not copy personal Mods, personal Resource.cfg, DCCache, DCBackup, InstalledWorlds, SavedSims, Collections, UserPresets or old caches. None of these folders are deleted or edited in the personal profile.
+
+On 11/2/2026, the user explicitly requested NoIntroMaxis. The 14 video resources in this package have been isolated in the canonical source `probe/resources/NoIntroMaxis.package` and are incorporated into the multiplayer package by `tools/embed-nointro.js`. The runtime continues to load only `TS3MultiplayerObservation.package`; no launcher consults or copies personal Mods to obtain NoIntroMaxis. The revised asset has SHA-256 `f640358b905870a85e4eb7a02179efe70bcc82a845887f659df1556f7fa7e645`: just 14 72-byte `B1CC1AF6` resources and a NameMap, with no managed code. The merge includes only the videos and retains the bytes of the original MP resources, including script, XML and NameMap.
+
+`node .\tools\test-nointro.js` passed 14 provenance checks, merge, original package preservation, repetition without duplicates and conflict/changed resource rejection. The clean profile test continues by checking the list of a single package and its hash. This validation is static; the absence of EA/Maxis openings still depends on observation at the next start of the game.
+
+Before running, `runtimeProfile.verify()` confirms the identity and folder paths, preference policy, exact Resource.cfg, restricted list of files, and SHA-256 of the package. Reject links/junctions and extra content. The launcher requires this verified profile; shortcuts do not install packages or change Options.ini in Personal Documents.
+
+## Identity, redirection and termination
+`documents` indicates the temporary path actually used by the game. `identityDocuments` identifies the player's persistent logical profile. Return credentials and locks are located outside the disposable folder, in LOCALAPPDATA/TS3Multiplayer/identities. Changing UUID does not create another player or lose the checkpoint.
+
+The environment always points `TS3_TEST_DOCUMENTS` and `TS3_MP_DOCUMENTS` to the same runtime. The bridge intercepts the SHGetFolderPathW consumer already proven historically in the second profile. Now requires the two valid/equivalent paths and the necessary hooks; a failure generates `ISOLATED_PROFILE` and terminates the instance with warning, without continuing to use real Documents. The game's known mutex now uses one name per PID, with the same translation in Create/Open, allowing the two instances to be isolated.
+
+After each process terminates, the `TS3MultiplayerObservation.log` log is copied to `diagnostics` in the cache for that connection. The temporary folder is then removed, checking the bookmark and declining links before deletion. If the launcher is closed abruptly, a folder may remain for diagnosis; a new start always creates another UUID and does not reuse it.
+
+The server calculates a clean canonical fingerprint without consulting personal Mods. Each client checks the contents of its runtime. The handshake now includes `contentmode=base-only-clean-profile-v1`; the original server-administered baseline path remains the same.
+
+## Validation
+
+They passed 37 checks for the clean profile, 10 for the launcher with simulated process, 12 for real JOIN/download with two runtimes and Mods/CC in personal sources, 35 for reconnection between different folders, 8 for compatibility, 27 for the client and 586 for the network set. The bridge compiled and passed legacy tests with 28 new redirect/mutex/visible failure checks. No games were opened in this round.
+
+Package preserved: `c77771fbfe83032dc90d5c458697611a50a8768bef571057c3b67750bb1a902b`. Current bridge: `5681cc0aad8c826b9ece5fcb596bf6c53029cbb63f3a5fde39d44008c9c39e6a`. Update prepared for the next start. The first test of this policy should use `New-Multiplayer-Session.cmd`, as the content mode has changed. Actual validation on TS3 remains pending; The simulated test does not prove all dynamic access to folders by the engine.
