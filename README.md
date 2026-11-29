@@ -27,6 +27,7 @@ An experimental multiplayer project for The Sims 3. Players run independent game
 - **The neighborhood is reserved for players.** The mod removes non-player Sims from the running copy and suppresses systems that generate more NPCs, services, pets, and traffic. Empty households needed internally by the game may remain.
 - **Session controls are restricted.** Buy and Build mode, public cheats, UI saving, Edit Town, and several menus are blocked. The session also controls game speed, autonomy, aging, story progression, and weather. Coverage of every internal game path still needs testing.
 - **Players can chat in real time.** The in-game overlay displays messages and player presence through the session's chat relay, with supported speech bubbles above Sims.
+- **Both loading screens show project artwork.** The included loading packages display TheSims3Online artwork and English captions while the game starts and loads the shared world. The [asset workshop](LOADING-ASSETS.md) lets contributors replace the image, captions, and music.
 
 ## Requirements
 
@@ -38,7 +39,7 @@ An experimental multiplayer project for The Sims 3. Players run independent game
 | Starting world | The prepared [Sunset Valley save](BASELINE-SAVE.md) is included in Git and selected by the example configuration. The server sends a separate disposable copy to each client. You may choose another `.sims3` save with two free residential lots. |
 | Connection | A reachable Node.js server and matching room, version, and component hashes for both clients. The default address `127.0.0.1` serves only the same PC. For another PC, configure `server.bind` and each client's `serverUrl`; allow the configured HTTP, event, and chat ports (defaults: `47649`, `47647`, `47648`). Use a trusted network or protected tunnel until event/chat transport encryption is implemented. |
 | Initial setup | Windows PowerShell, permission to install native components beside `TS3W.exe` while the game is closed, and internet access for the pinned third-party downloads. Run `node .\tools\setup-multiplayer.js --game "C:\path\to\Game\Bin\TS3W.exe"` from the repository root. |
-| Optional custom music | To replace the initial theme and world-loading music, use your own licensed MP3s, FFmpeg, s3pe/s3pi, and the pinned EALayer3 0.6.2 encoder. The generated package is a client asset loaded from each clean temporary profile. See [loading music](LOADING-MUSIC.md). |
+| Optional loading assets | To replace both loading tracks, both loading-screen backgrounds, or the English captions, use the [loading asset workshop](LOADING-ASSETS.md). Audio and non-PNG images need FFmpeg; package builds need s3pe/s3pi and the .NET Framework v4 compiler. The music encoder is downloaded and hash-checked by the script. |
 
 To **rebuild from source**, you also need s3pe/s3pi, the Windows .NET Framework v4 C# compiler (`csc.exe`), and `ildasm.exe` for the S3MM IL check. Rebuilding the native bridge, overlay, and window tool requires Visual Studio 2022 C++ Build Tools with x86 support and CMake. These are contributor build tools; the included binaries make them unnecessary for initial player setup. REA and Ghidra are optional research tools. See [setup and build](SETUP-AND-BUILD.md).
 
@@ -95,8 +96,8 @@ The launcher installs the first-party `TS3ChatOverlay.asi` and `TS3RingBridge.as
 
 Follow [setup and build](SETUP-AND-BUILD.md) to prepare game DLLs from your installation, build the mod, and connect clients to the server. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI contributor guide](AI-CONTRIBUTOR-GUIDE.md). For REA/Ghidra research and other game editions, see the [engine research guide](ENGINE-RESEARCH-GUIDE.md). Historical `/1` or v35 results are not proof of the current `/2` protocol.
 
-[Loading music](LOADING-MUSIC.md) identifies the base-game audio resources and explains how to build and install an optional replacement package. The maintainer's downloaded tracks and generated audio package stay local and are not included in Git.
+[Loading assets](LOADING-ASSETS.md) provides one command each to convert music, replace the artwork on both loading screens, and build new captions. It explains how the launcher selects the resulting packages. The maintainer's downloaded tracks and generated audio package stay local and are not included in Git.
 
-[Loading-screen text](LOADING-TEXT.md) identifies the caption and localization resources for a future custom text package.
+[Loading-screen text](LOADING-TEXT.md) is included as a small first-party package. The project captions appear during loading in English; the game chooses their display order. The artwork package is also included and places the project image behind the progress bars on both loading screens.
 
 Do not upload additional saves, game DLLs or extracted IL, third-party packages, full user logs, or credentials in issues or pull requests. The [release directory](release/README.md) contains the first-party binaries; the included save and newly staged build combination still need a real-game multiplayer test. **The maintainer has chosen not to add a code license yet.** Ask the maintainer before reuse or redistribution beyond the platform's terms; see [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).

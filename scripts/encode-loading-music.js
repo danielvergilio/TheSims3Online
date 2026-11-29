@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const output = path.join(root, 'artifacts/loading-music');
+const output = path.resolve(process.env.TS3_LOADING_OUTPUT_DIR || path.join(root, 'artifacts/loading-music'));
 const encoder = path.join(root, 'artifacts/audio-tools/ealayer3-0.6.2-win32/ealayer3.exe');
 const encoderSha256 = '18e80afa646c35e04ec2cc70a34b4327d9551ca2f7159e7bc17420a73f7fbbe9';
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -21,7 +21,7 @@ function encode(name, source) {
   const rawSnr = path.join(output, `${name}.raw.snr`);
   const sns = path.join(output, `${name}.sns`);
   const snr = path.join(output, `${name}.snr`);
-  run('ffmpeg.exe', ['-hide_banner', '-loglevel', 'error', '-y', '-i', source,
+  run(process.env.TS3_FFMPEG || 'ffmpeg.exe', ['-hide_banner', '-loglevel', 'error', '-y', '-i', source,
     '-map', '0:a:0', '-vn', '-sn', '-dn', '-ac', '2', '-ar', '44100',
     '-c:a', 'libmp3lame', '-b:a', '160k', '-joint_stereo', '1', '-write_xing', '0',
     '-id3v2_version', '0', '-write_id3v1', '0', mp3]);
@@ -41,7 +41,7 @@ function encode(name, source) {
 
 function main() {
   const [loadingSource, themeSource] = process.argv.slice(2);
-  if (!loadingSource || !themeSource) throw Error('Usage: node .\\scripts\\encode-loading-music.js LOADING.mp3 THEME.mp3');
+  if (!loadingSource || !themeSource) throw Error('Usage: node .\\scripts\\encode-loading-music.js LOADING_AUDIO THEME_AUDIO');
   if (hash(encoder) !== encoderSha256) throw Error('EALayer3 encoder does not match the checked v0.6.2 binary.');
   fs.mkdirSync(output, {recursive: true});
   const result = {encoderSha256, loading: encode('loading', path.resolve(loadingSource)),

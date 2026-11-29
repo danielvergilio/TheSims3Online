@@ -1,0 +1,19 @@
+{
+  "files": [
+    {
+      "file": "assets/loading-screen.png",
+      "bytes": 2237588,
+      "sha256": "f90241d2170a5079e319465d39c003fbb02b91c62cda2b61291b144183d4b45c"
+    },
+    {
+      "file": "release/TS3MultiplayerLoadingScreen.package",
+      "bytes": 2412713,
+      "sha256": "50a105749761adfdfa1031a5d0d2b17e4fac358ee3439b5288cddc8874a7d744"
+    },
+    {
+      "file": "release/TS3MultiplayerLoadingText.package",
+      "bytes": 991,
+      "sha256": "d66349ec751d4618475df5324569b2d6f469f45b234ee988fc06c2a3fbf86004"
+    }
+  ]
+}

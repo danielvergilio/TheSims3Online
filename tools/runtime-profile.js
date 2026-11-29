@@ -6,6 +6,8 @@ const {applyPolicyText, validatePolicyText} = require('./session-policy');
 
 const RESOURCE_CONFIG = 'Priority 500\r\nPackedFile Packages/TS3MultiplayerObservation.package\r\n';
 const MUSIC_PACKAGE_NAME = 'TS3MultiplayerLoadingMusic.package';
+const TEXT_PACKAGE_NAME = 'TS3MultiplayerLoadingText.package';
+const SCREEN_PACKAGE_NAME = 'TS3MultiplayerLoadingScreen.package';
 const MARKER = '.ts3mp-profile.json';
 
 function contains(parent, child) {
@@ -37,17 +39,26 @@ function noTreeLinks(directory) {
 }
 
 function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__dirname, '../artifacts/TS3MultiplayerObservation-v35.package'),
-  musicSource = null, runtimeRoot = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TS3Multiplayer/runtime')} = {}) {
+  musicSource = null, textSource = null, screenSource = null,
+  runtimeRoot = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TS3Multiplayer/runtime')} = {}) {
   sourceDocuments = path.resolve(sourceDocuments); runtimeRoot = path.resolve(runtimeRoot); packageSource = path.resolve(packageSource);
   if (musicSource) musicSource = path.resolve(musicSource);
+  if (textSource) textSource = path.resolve(textSource);
+  if (screenSource) screenSource = path.resolve(screenSource);
   if (runtimeRoot === path.parse(runtimeRoot).root || contains(sourceDocuments, runtimeRoot))
     throw Error('O diretorio temporario deve ficar separado dos documentos pessoais.');
   noLinks(runtimeRoot); regularFile(packageSource, 64 * 1024 * 1024);
   if (fs.statSync(packageSource).size === 0) throw Error('Pacote multiplayer vazio.');
   const packageHash = crypto.createHash('sha256').update(fs.readFileSync(packageSource)).digest('hex');
   if (musicSource) regularFile(musicSource, 64 * 1024 * 1024);
+  if (textSource) regularFile(textSource, 64 * 1024 * 1024);
+  if (screenSource) regularFile(screenSource, 64 * 1024 * 1024);
   const musicHash = musicSource ? crypto.createHash('sha256').update(fs.readFileSync(musicSource)).digest('hex') : null;
-  const resourceConfig = RESOURCE_CONFIG + (musicSource ? `PackedFile Packages/${MUSIC_PACKAGE_NAME}\r\n` : '');
+  const textHash = textSource ? crypto.createHash('sha256').update(fs.readFileSync(textSource)).digest('hex') : null;
+  const screenHash = screenSource ? crypto.createHash('sha256').update(fs.readFileSync(screenSource)).digest('hex') : null;
+  const resourceConfig = RESOURCE_CONFIG + (musicSource ? `PackedFile Packages/${MUSIC_PACKAGE_NAME}\r\n` : '') +
+    (textSource ? `PackedFile Packages/${TEXT_PACKAGE_NAME}\r\n` : '') +
+    (screenSource ? `PackedFile Packages/${SCREEN_PACKAGE_NAME}\r\n` : '');
   const sourceOptions = path.join(sourceDocuments, 'Electronic Arts/The Sims 3/Options.ini');
   noLinks(sourceOptions);
   let options = '[Options]\r\n';
@@ -74,7 +85,8 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     const expectedEntries = [
       [gameDirectory, ['Library', 'Mods', 'Options.ini', 'Saves']],
       [path.join(gameDirectory, 'Mods'), ['Packages', 'Resource.cfg']],
-      [path.join(gameDirectory, 'Mods/Packages'), ['TS3MultiplayerObservation.package', ...(musicSource ? [MUSIC_PACKAGE_NAME] : [])]]
+      [path.join(gameDirectory, 'Mods/Packages'), ['TS3MultiplayerObservation.package', ...(musicSource ? [MUSIC_PACKAGE_NAME] : []),
+        ...(textSource ? [TEXT_PACKAGE_NAME] : []), ...(screenSource ? [SCREEN_PACKAGE_NAME] : [])]]
     ];
     for (const [folder, expected] of expectedEntries) {
       if (!fs.lstatSync(folder).isDirectory()) throw Error(`Diretorio do perfil invalido: ${folder}`);
@@ -100,6 +112,16 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
       if (crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex') !== musicHash)
         throw Error('Pacote de musica do perfil temporario alterado.');
     }
+    if (textSource) for (const filename of [textSource, path.join(gameDirectory, 'Mods/Packages', TEXT_PACKAGE_NAME)]) {
+      regularFile(filename, 64 * 1024 * 1024);
+      if (crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex') !== textHash)
+        throw Error('Pacote de textos do perfil temporario alterado.');
+    }
+    if (screenSource) for (const filename of [screenSource, path.join(gameDirectory, 'Mods/Packages', SCREEN_PACKAGE_NAME)]) {
+      regularFile(filename, 64 * 1024 * 1024);
+      if (crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex') !== screenHash)
+        throw Error('Pacote da tela de carregamento do perfil temporario alterado.');
+    }
     return true;
   }
   function dispose() {
@@ -118,6 +140,8 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     fs.writeFileSync(path.join(gameDirectory, 'Mods/Resource.cfg'), resourceConfig, {flag: 'wx'});
     fs.copyFileSync(packageSource, path.join(gameDirectory, 'Mods/Packages/TS3MultiplayerObservation.package'), fs.constants.COPYFILE_EXCL);
     if (musicSource) fs.copyFileSync(musicSource, path.join(gameDirectory, 'Mods/Packages', MUSIC_PACKAGE_NAME), fs.constants.COPYFILE_EXCL);
+    if (textSource) fs.copyFileSync(textSource, path.join(gameDirectory, 'Mods/Packages', TEXT_PACKAGE_NAME), fs.constants.COPYFILE_EXCL);
+    if (screenSource) fs.copyFileSync(screenSource, path.join(gameDirectory, 'Mods/Packages', SCREEN_PACKAGE_NAME), fs.constants.COPYFILE_EXCL);
   } catch (error) {
     try {dispose();} catch { /* Preserve a folder whose ownership cannot be verified. */ }
     throw error;

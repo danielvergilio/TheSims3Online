@@ -11,10 +11,10 @@ The supported Steam installation stores loading captions in two places:
 
 Run `node .\scripts\run-loading-text-inventory.js "C:\path\to\The Sims 3"` to inspect the equivalent resources in your installation. It uses s3pe/s3pi and the Windows .NET Framework C# compiler, and writes its findings to ignored `artifacts/loading-text/inventory.txt`. Set `TS3_S3PE_DIR` if needed. Other editions and languages may differ.
 
-## Implementation path
+## Build and installation
 
-Create a small client-side `.package` with the chosen replacement localization strings, or an explicit `LoadingText` list if changing which captions are selected. Do not modify or redistribute the game's original packages or full STBL. Add the custom package to the temporary profile's exact allowlist and `Resource.cfg`, include its hash in server/client compatibility, then test both initial startup and direct `-worldFile` loading. Keep new captions in English for this project, unless localization support is intentionally added.
+The current [`loading-text.json`](loading-text.json) contains ten short English captions. Run `node .\scripts\create-loading-assets.js text "C:\path\to\The Sims 3" .\loading-text.json` to build a new package from them. The helper uses the contributor's game resources to find the matching keys and creates a sparse English STBL with only the project strings. It produces a new ignored output directory and selects the new package in local configuration when one exists. The checked-in release package contains the same ten current captions.
 
-This document identifies the resources but does not yet include a replacement package. The exact new wording and the intended screen phase are still to be chosen.
+The launcher copies the selected package to the temporary profile's exact allowlist and `Resource.cfg`, and its hash enters server/client compatibility. The game chooses the caption order, so do not rely on the order in the JSON file to control display timing. Keep each caption independently meaningful, short, and on one line. Test both initial startup and direct `-worldFile` loading. For all three asset builders, see [LOADING-ASSETS.md](LOADING-ASSETS.md).
 
 [The author of a Sims 3 loading-screen replacement](https://db.modthesims.info/d/518770/the-sims-3-loading-screen-replacement.html) reports using `LoadingText` XML overrides. The [SimsWiki STBL reference](https://db.modthesims.info/wiki.php?title=Sims_3:0x220557DA) describes the string-table format and language-specific instance IDs.

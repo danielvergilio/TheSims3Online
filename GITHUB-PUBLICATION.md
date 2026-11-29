@@ -17,6 +17,7 @@ The working directory originally contained **48,835 files and about 2.96 GB** ou
 | `release/TS3MultiplayerObservation-v35.package` and `manifest.json` | Published | First-party mod package without NoIntro; size and SHA-256 recorded. No real-game test of this build in the current round. |
 | `release/TS3RingBridge.asi`, `TS3ChatOverlay.asi`, `TS3WindowLayout.exe`, `native-manifest.json` | Published | First-party native builds and hashes. The overlay's ImGui and MinHook license notices are published alongside them. |
 | `release/TS3MP.S3MMInteractionObserver.dll` and manifest | Published | First-party interaction observer and source/upstream identity checks. |
+| `assets/loading-screen.png`, `loading-text.json`, and `release/TS3MultiplayerLoading*.package` | Published | Source artwork and English captions, plus the tested loading-screen and caption packages. The screen package contains adapted layouts from the maintainer's local game installation; the music package and source tracks stay local. Contributors can rebuild replacements from their own installations using `LOADING-ASSETS.md`. |
 | Old `tools/install-v*` and `tools/deploy-bridge-v*` mutators | Excluded, kept locally | Version-specific installers with obsolete flows or local paths. |
 | `web-port/` | Excluded, kept locally | Separate browser experiment that does not execute the game engine. |
 | `multiplayer.config.json` | Excluded | Local paths and choices; use `multiplayer.config.example.json`. |

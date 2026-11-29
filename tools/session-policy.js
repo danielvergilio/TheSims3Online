@@ -25,6 +25,7 @@ const SESSION_POLICY = Object.freeze({
   lunarphaselength: '4',
   enabletutorial: '0',
   enableintrotutorial: '0',
+  enableinteractiveloading: '0',
   simwhileminimized: '1',
 });
 

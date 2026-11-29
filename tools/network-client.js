@@ -105,7 +105,8 @@ async function contentFingerprint(gameExecutable, documents, extraFiles = []) {
       const rel = prefix + entry.name, file = path.join(directory, entry.name);
       if (entry.isDirectory()) await walk(file, rel + '/');
       else if (entry.isFile() && /\.package$/i.test(entry.name) &&
-          !['ts3multiplayerobservation.package', 'ts3multiplayerloadingmusic.package'].includes(entry.name.toLowerCase()))
+          !['ts3multiplayerobservation.package', 'ts3multiplayerloadingmusic.package',
+            'ts3multiplayerloadingtext.package', 'ts3multiplayerloadingscreen.package'].includes(entry.name.toLowerCase()))
         records.push([`mods/${rel.toLowerCase()}`, await fileHash(file)]);
     }
   }
@@ -131,6 +132,8 @@ async function computeCompatibility(config, documents = null) {
     s3mm: await fileHash(path.join(root, 'artifacts/s3mm-experiment/release/Sims3MonoModder.asi')),
     interactionhook: await fileHash(path.join(root, 'artifacts/s3mm-interaction-observer/TS3MP.S3MMInteractionObserver.dll')),
     ...(config.loadingMusicPackage ? {loadingmusic: await fileHash(path.resolve(root, config.loadingMusicPackage))} : {}),
+    ...(config.loadingTextPackage ? {loadingtext: await fileHash(path.resolve(root, config.loadingTextPackage))} : {}),
+    ...(config.loadingScreenPackage ? {loadingscreen: await fileHash(path.resolve(root, config.loadingScreenPackage))} : {}),
     content: await contentFingerprint(config.gameExecutable, documents, config.contentFiles || []),
   };
 }

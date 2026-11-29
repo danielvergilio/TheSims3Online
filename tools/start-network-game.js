@@ -15,6 +15,8 @@ async function run() {
   await ensureNetworkServer(config);
   const clients = [], runtimeProfile = createRuntimeProfile(identityDocuments, {
     musicSource: config.loadingMusicPackage ? path.resolve(root, config.loadingMusicPackage) : null,
+    textSource: config.loadingTextPackage ? path.resolve(root, config.loadingTextPackage) : null,
+    screenSource: config.loadingScreenPackage ? path.resolve(root, config.loadingScreenPackage) : null,
   });
   let cleanup;
   try {

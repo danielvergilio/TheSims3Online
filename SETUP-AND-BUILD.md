@@ -14,6 +14,8 @@ The command checks the exact supported build and the [included starting save](BA
 
 The official client launch copies the package into a disposable Documents profile. Start the server on its chosen machine with `Start-Multiplayer-Server.cmd`, then start one client per player's PC with `Start-TS3-Online.cmd`. [Network and server setup](NETWORK-AND-SERVER.md) explains the ports and dedicated-server path. Two local clients are useful for testing but are not required for normal play. The included save and binaries still need a real multiplayer game test from a clean setup.
 
+After setup, contributors can build replacement loading music, artwork, and captions with the one-command recipes in [LOADING-ASSETS.md](LOADING-ASSETS.md). These optional client packages enter the same clean temporary profiles; they are separate from compiling the multiplayer mod DLL and package below.
+
 The remaining sections document a source rebuild and manual component inspection. A player using the included release does not need s3pe, extracted EA DLLs, `csc.exe`, `ildasm.exe`, Visual Studio, REA, or Ghidra.
 
 ## Source rebuild and manual setup

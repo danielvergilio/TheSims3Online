@@ -13,6 +13,7 @@ If you used the clone command in the README, run `git status --short` and read t
 5. For network changes, [NETWORK-AND-SERVER.md](NETWORK-AND-SERVER.md) and [SYNCHRONIZATION-AND-RECOVERY.md](SYNCHRONIZATION-AND-RECOVERY.md).
 6. For game version, content, and profiles, read [BASE-GAME-AND-VERSION.md](BASE-GAME-AND-VERSION.md) and [TEMPORARY-PROFILES.md](TEMPORARY-PROFILES.md).
 7. For saves, live state, and EA APIs, read [SAVE-AND-RESUME.md](SAVE-AND-RESUME.md), [ENGINE-RESEARCH-GUIDE.md](ENGINE-RESEARCH-GUIDE.md), and **before investigating TS3 APIs**, [NRAAS-REFERENCE.md](NRAAS-REFERENCE.md). Detailed evidence in `artifacts/` is local and absent from GitHub.
+8. For music, artwork, or loading captions, read [LOADING-ASSETS.md](LOADING-ASSETS.md) and use `scripts/create-loading-assets.js`.
 
 ## Current mental model
 
@@ -40,5 +41,7 @@ The Node server uses `TS3-MULTIPLAYER/2`; no player acts as a host. It stores th
 Define a hypothesis, cite the implementing files, run the smallest relevant test, and record **observation, build, environment, limitations, and regression checks**. Do not infer runtime success from IL, NRaas, or a harness. Commit source and focused tests, but no extracted EA DLL/IL, additional save, full log, credential, dump, or backup. The reviewed first-party binaries under `release/` and the single tracked starting save are the binary exceptions. If a test depends on other local `artifacts/`, explain how another owner of the game can produce them or mark the dependency as a reproduction blocker.
 
 **First practical cycle:** check `git status --short`, prepare configuration and binaries through the setup guide, and run `New-Multiplayer-Session.cmd` only when playtesting is requested. Report `/2` observations. For research, start with the capture barrier and live-state restore order in `LIVE-STATE-RESUME.md` and [ENGINE-RESEARCH-GUIDE.md](ENGINE-RESEARCH-GUIDE.md). For EA App, start with `inventory-game-edition.js` and a comparison report without launching the current multiplayer.
+
+**Loading asset cycle:** run `node .\scripts\create-loading-assets.js --help`. The `music` command accepts world-loading audio then theme audio; `image` accepts an image and optional game root; `text` reads ten captions from `loading-text.json` or another JSON file. Each run builds into a unique ignored directory and, when local configuration exists, selects that package for the next session. Test both loading phases before proposing a new release package. Do not copy packages into personal Mods; the launcher installs selected assets into each disposable profile.
 
 The old `tools/install-v*` and `tools/deploy-bridge-v*` files were excluded from Git. Several `scripts/` studies are historical. Current entry points are `tools/start-network-server.js`, `tools/start-network-game.js`, `tools/start-two-games.js`, and their imports. Do not run historical scripts against a personal installation just because they exist.

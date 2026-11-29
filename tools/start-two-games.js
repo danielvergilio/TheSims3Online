@@ -21,6 +21,8 @@ async function run(options = {}) {
     for (let index = 0; index < documentsRoots.length; index++) {
       const profile = createRuntimeProfile(documentsRoots[index], {
         musicSource: config.loadingMusicPackage ? path.resolve(root, config.loadingMusicPackage) : null,
+        textSource: config.loadingTextPackage ? path.resolve(root, config.loadingTextPackage) : null,
+        screenSource: config.loadingScreenPackage ? path.resolve(root, config.loadingScreenPackage) : null,
       }); profiles.push(profile);
       await assertRuntimeInstalled(config, [profile.documents]);
       clients.push(await prepareNetworkClient(config, {

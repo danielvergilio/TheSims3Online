@@ -17,13 +17,17 @@ const forbidden = /\.(?:asi|dll|exe|package|nhd|s3sa|obj|pdb|log|mdmp|dmp|bak|wi
 const approvedPackage = 'release/TS3MultiplayerObservation-v35.package';
 const approvedNative = new Set(['release/TS3RingBridge.asi', 'release/TS3ChatOverlay.asi', 'release/TS3WindowLayout.exe']);
 const approvedObserver = 'release/TS3MP.S3MMInteractionObserver.dll';
+const approvedLoadingFiles = new Set(['assets/loading-screen.png',
+  'release/TS3MultiplayerLoadingScreen.package', 'release/TS3MultiplayerLoadingText.package']);
 for (const relative of candidates) {
   const file = path.join(root, relative);
   const stat = fs.statSync(file);
   const name = relative.replaceAll('\\', '/');
-  if (forbidden.test(relative) && name !== approvedPackage && !approvedNative.has(name) && name !== approvedObserver && !approvedBaseline.has(name))
+  if (forbidden.test(relative) && name !== approvedPackage && !approvedNative.has(name) &&
+      name !== approvedObserver && !approvedBaseline.has(name) && !approvedLoadingFiles.has(name))
     problems.push(`${relative}: binary, generated or private extension`);
-  if (stat.size > 1024 * 1024 && name !== 'release/TS3ChatOverlay.asi' && !approvedBaseline.has(name))
+  if (stat.size > 1024 * 1024 && name !== 'release/TS3ChatOverlay.asi' &&
+      !approvedBaseline.has(name) && !approvedLoadingFiles.has(name))
     problems.push(`${relative}: larger than 1 MiB`);
   if (approvedBaseline.has(name) && stat.size > 50 * 1024 * 1024)
     problems.push(`${relative}: baseline file exceeds the 50 MiB warning threshold`);
@@ -73,6 +77,23 @@ if (candidates.includes(approvedObserver)) {
     if (actual !== expected) problems.push(`${file}: observer manifest hash mismatch`);
   }
   if (fs.statSync(path.join(root, manifest.file)).size !== manifest.bytes) problems.push(`${manifest.file}: observer size mismatch`);
+}
+const loadingManifestPath = path.join(root, 'release/loading-assets-manifest.json');
+if (!fs.existsSync(loadingManifestPath)) problems.push('release/loading-assets-manifest.json: missing');
+else {
+  const crypto = require('node:crypto');
+  const manifest = JSON.parse(fs.readFileSync(loadingManifestPath, 'utf8'));
+  const listed = new Set(manifest.files.map(entry => entry.file));
+  if (listed.size !== approvedLoadingFiles.size || [...approvedLoadingFiles].some(file => !listed.has(file)))
+    problems.push('release/loading-assets-manifest.json: unexpected file list');
+  for (const entry of manifest.files) {
+    if (!candidates.includes(entry.file)) problems.push(`${entry.file}: loading asset not in Git candidates`);
+    const file = path.join(root, entry.file);
+    if (!fs.existsSync(file)) { problems.push(`${entry.file}: missing loading asset`); continue; }
+    const bytes = fs.readFileSync(file);
+    if (bytes.length !== entry.bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== entry.sha256)
+      problems.push(`${entry.file}: loading asset hash or size mismatch`);
+  }
 }
 const nativeManifestPath = path.join(root, 'release/native-manifest.json');
 if (fs.existsSync(nativeManifestPath)) {

@@ -23,7 +23,13 @@ The project now has an optional loading-music package builder. Its four resource
 
 For the maintainer's local test, `Sunsoaked Loop.mp3` is assigned to world loading (`music_load`) and `Suburban Afternoon.mp3` to the initial theme (`music_theme`). The original downloads remain untouched. The encoded package is `artifacts/loading-music/TS3MultiplayerLoadingMusic.package`, SHA-256 `657fd984d7fb57945eecea6dbd242e27ce55c82b42a8e6fcc2edcc25149384fd`. Both encoded streams round-tripped through EALayer3 into 44.1 kHz stereo MP3 with the expected durations. On 29 November 2026, the supported Steam game loaded the server's world with this package in its verified temporary profile, reached Live mode, and the maintainer confirmed that the replacement music worked in game. This is a single-client runtime test; other game editions and every possible audio transition remain untested.
 
-On Windows, install FFmpeg and s3pe/s3pi, then run from the repository root:
+On Windows, install FFmpeg and s3pe/s3pi, then run this single command from the repository root. The first input is world-loading audio; the second is initial-theme audio. The wrapper downloads the pinned encoder, converts, builds in a new ignored directory, and selects the package in local configuration when available:
+
+```powershell
+node .\scripts\create-loading-assets.js music "C:\path\to\world-loading.wav" "C:\path\to\initial-theme.mp3"
+```
+
+The individual commands remain available for debugging an encoding stage:
 
 ```powershell
 node .\scripts\download-ealayer3.js
@@ -31,7 +37,7 @@ node .\scripts\encode-loading-music.js "C:\path\to\loading.mp3" "C:\path\to\them
 node .\scripts\configure-loading-music.js .\artifacts\loading-music\TS3MultiplayerLoadingMusic.package
 ```
 
-The downloader pins the original EALayer3 0.6.2 archive and encoder hashes. The builder verifies that encoder, normalizes each source to 44.1 kHz stereo MPEG-1 Layer III with FFmpeg, creates SNS/SNR pairs, then builds the four-resource package with s3pi and the .NET Framework compiler. It refuses to overwrite an existing package: move your previous generated package out of `artifacts/loading-music` before deliberately rebuilding. `TS3_S3PE_DIR` can point to a non-default s3pe installation. Start the server and clients normally after configuring the same package on every client and generating a matching server compatibility manifest. For a dedicated server, pass a compatibility file generated from a client with the same package; see `NETWORK-AND-SERVER.md`.
+The downloader pins the original EALayer3 0.6.2 archive and encoder hashes. The builder verifies that encoder, normalizes each source to 44.1 kHz stereo MPEG-1 Layer III with FFmpeg, creates SNS/SNR pairs, then builds the four-resource package with s3pi and the .NET Framework compiler. The one-command wrapper creates a separate output directory for each build; direct use of `encode-loading-music.js` preserves an existing package. `TS3_S3PE_DIR` can point to a non-default s3pe installation. Start the server and clients normally after configuring the same package on every client and generating a matching server compatibility manifest. For a dedicated server, pass a compatibility file generated from a client with the same package; see `NETWORK-AND-SERVER.md`.
 
 The source MP3s, intermediate audio, and generated package remain under ignored `artifacts/`. Contributors should supply music they have rights to use; the repository does not distribute the maintainer's downloaded tracks. A music package changes the compatibility fingerprint, so an already active room should be restarted as a new session.
 

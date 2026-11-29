@@ -25,13 +25,15 @@ node .\tools\test-interaction-decisions.js
 ```
 Once the local references are prepared, `node .\tools\build-player-spawn-package.js --without-nointro --output artifacts\github-build\test.package` compiles the DLL, bundler, and package. The bridge uses `.\native\build_ring_bridge.cmd test`; for overlay, layout and S3MM, follow [SETUP-AND-BUILD.md](SETUP-AND-BUILD.md). These commands write to `artifacts/`, not Git. Do not run the old `install-v*` or `deploy-bridge-v*` scripts to test a current change.
 
+For loading music, artwork, or captions, follow [LOADING-ASSETS.md](LOADING-ASSETS.md). `node .\scripts\create-loading-assets.js --help` shows the three builders. Each run creates an isolated output directory and can select the package in local configuration; report the source format, package SHA-256, and what you observed on both loading screens. FFmpeg, s3pe/s3pi, and the .NET Framework compiler are required for these asset builds.
+
 Before sending code:
 ```powershell
 git status --short
 git diff --check
 git diff
 ```
-Also run `node .\scripts\check-github-readiness.js` to review Git candidates. Do not add other `artifacts/`, saves, EA DLLs, third-party binaries, logs, dumps, or tokens to pull requests. The one tracked baseline and reviewed first-party binaries under `release/` are the only binary exceptions; their hashes are in manifests. Report a real-game test using disposable save copies, an exact version, reproducible actions, and the actual observations. Redact session IDs, credentials, and personal information from logs.
+Also run `node .\scripts\check-github-readiness.js` to review Git candidates. Do not add other `artifacts/`, saves, EA DLLs, third-party binaries, logs, dumps, or tokens to pull requests. The tracked baseline and reviewed packages/binaries under `release/` are the binary exceptions. Report a real-game test using disposable save copies, an exact version, reproducible actions, and the actual observations. Redact session IDs, credentials, and personal information from logs.
 
 ## How to choose a task
 

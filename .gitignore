@@ -29,6 +29,8 @@ multiplayer.config.json.tmp-*
 *.nhd
 *.package
 !release/TS3MultiplayerObservation-v35.package
+!release/TS3MultiplayerLoadingText.package
+!release/TS3MultiplayerLoadingScreen.package
 *.s3sa
 *.asi
 !release/TS3RingBridge.asi

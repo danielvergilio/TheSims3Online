@@ -34,7 +34,11 @@ class InventoryLoadingText {
                                 string text = System.Text.Encoding.Unicode.GetString(reader.ReadBytes(checked((int)length * 2)));
                                 if (text.IndexOf("Teddy Bears", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                     text.IndexOf("Compositing", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                                    text.IndexOf("LoadingText", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    text.IndexOf("LoadingText", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    text.IndexOf("TheSims3Online", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    text.IndexOf("experimental", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    text.IndexOf("definitely be bugs", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                    text.IndexOf("Help us find them", StringComparison.OrdinalIgnoreCase) >= 0)
                                     Console.WriteLine("STBL {0:X8}-{1:X8}-{2:X16} key={3:X16} text={4}", entry.ResourceType, entry.ResourceGroup, entry.Instance, key, text);
                             }
                         }
