@@ -7,6 +7,8 @@
 >
 > **Este projeto ainda não foi lançado.** Está em uma fase extremamente inicial, com muitos bugs e limitações. Infelizmente, não tenho muito tempo livre, então decidi tornar o desenvolvimento público para que pessoas interessadas possam ajudar. ♥
 
+<p align="center">An experimental multiplayer project for The Sims 3. Players run independent game clients on Windows PCs and connect to a shared server. The server distributes the starting save, identifies players, and coordinates their actions. It can run on a player's PC or on a separate machine. The current room supports two players.</p>
+
 ## Gallery
 
 <table>
@@ -37,8 +39,6 @@ If my edition is supported, run node .\tools\setup-multiplayer.js --game "<the v
 
 If my edition is unsupported, a prerequisite is missing, or an existing file conflicts, stop at that specific blocker and tell me what is needed. Do not bypass compatibility checks, overwrite an unknown loader, or modify my original save. Report what you actually prepared and verified, then identify the next technical task.
 ```
-
-An experimental multiplayer project for The Sims 3. Players run independent game clients on Windows PCs and connect to a shared server. The server distributes the starting save, identifies players, and coordinates their actions. It can run on a player's PC or on a separate machine. The current room supports two players.
 
 ## Play with the lightweight launcher
 
