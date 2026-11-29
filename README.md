@@ -23,16 +23,6 @@
   <tr><td colspan="2" align="center"><a href="assets/screenshots/game-chat.jpg"><img src="assets/screenshots/game-chat.jpg" alt="In-game chat between two local players" width="500"></a></td></tr>
 </table>
 
-## Play with the launcher
-
-Get the project files on each Windows PC, then open [`TheSims3OnlineLauncher.exe`](release/TheSims3OnlineLauncher.exe). The launcher checks your game and helps you get started. It is available in English, Brazilian Portuguese and Spanish.
-
-- **Play:** enter a friend's invitation code to join their room.
-- **Host:** create a room, share its code with a friend and start your game. You can choose your local network, an existing virtual network or a temporary internet connection.
-- **Try it on one PC:** use the small test button to open two game windows side by side.
-
-This early version supports up to two players with The Sims 3 Steam 1.67 on Windows. The **Rooms** list is not available yet, so use an invitation code to play together. Each player needs their own game installation. See the [setup guide](docs/SETUP-AND-BUILD.md) for requirements and [launcher details](docs/LAUNCHER.md) for technical information.
-
 ## Give this to your coding AI
 
 Copy this message to your coding agent:
@@ -49,6 +39,16 @@ If my edition is supported, run node .\tools\setup-multiplayer.js --game "<the v
 
 If my edition is unsupported, a prerequisite is missing, or an existing file conflicts, stop at that specific blocker and tell me what is needed. Do not bypass compatibility checks, overwrite an unknown loader, or modify my original save. Report what you actually prepared and verified, then identify the next technical task.
 ```
+
+## Play with the launcher
+
+Get the project files on each Windows PC, then open [`TheSims3OnlineLauncher.exe`](release/TheSims3OnlineLauncher.exe). The launcher checks your game and helps you get started. It is available in English, Brazilian Portuguese and Spanish.
+
+- **Play:** enter a friend's invitation code to join their room.
+- **Host:** create a room, share its code with a friend and start your game. You can choose your local network, an existing virtual network or a temporary internet connection.
+- **Try it on one PC:** use the small test button to open two game windows side by side.
+
+This early version supports up to two players with The Sims 3 Steam 1.67 on Windows. The **Rooms** list is not available yet, so use an invitation code to play together. Each player needs their own game installation. See the [setup guide](docs/SETUP-AND-BUILD.md) for requirements and [launcher details](docs/LAUNCHER.md) for technical information.
 
 ## What happens when you join a session
 
