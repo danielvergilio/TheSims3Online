@@ -1,11 +1,11 @@
+# TheSims3Online
+
+<p align="center"><img src="assets/launcher/icon.png" alt="TheSims3Online icon" width="180"></p>
+
 > [!IMPORTANT]
 > **This project has not been released.** It is at a very early stage, with many bugs and limitations. I have limited free time, so I decided to develop it in public and welcome help from anyone interested. ♥
 >
 > **Este projeto ainda não foi lançado.** Está em uma fase extremamente inicial, com muitos bugs e limitações. Infelizmente, não tenho muito tempo livre, então decidi tornar o desenvolvimento público para que pessoas interessadas possam ajudar. ♥
-
-# TheSims3Online
-
-<p align="center"><img src="assets/launcher/icon.png" alt="TheSims3Online icon" width="180"></p>
 
 ## Gallery
 
