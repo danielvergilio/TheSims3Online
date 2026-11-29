@@ -12,7 +12,11 @@ I want to contribute to TheSims3Online. Work on Windows with PowerShell.
 git clone https://github.com/danielvergilio/TheSims3Online.git
 Set-Location .\TheSims3Online
 
-Read AGENTS.md and AI-CONTRIBUTOR-GUIDE.md first and follow their reading order. Explain what works, what remains unproven, the requirements for my game edition, how to prepare and build the mod, how to connect clients to the server, and the next useful task. Check git status --short before editing. Do not assume I own the Steam edition. Do not launch the game or change its installation until I ask for a real-game test. Preserve my existing changes.
+Read AGENTS.md, AI-CONTRIBUTOR-GUIDE.md, and SETUP-AND-BUILD.md first. Check git status --short and preserve my existing changes. Locate my game installation and a suitable save; ask me for their paths if you cannot find them. Inventory the exact game edition before changing anything.
+
+If my edition is supported, prepare the complete setup: verify or obtain the pinned Win32 ASI loader from its official release, extract references from my own game, prepare the pinned S3MM release and interaction observer, stage the included mod package and native binaries, configure the server/client, and run the prelaunch installer in SETUP-AND-BUILD.md. Verify hashes and installation readiness. Follow the guide's order and preserve any existing game files. I authorize installing verified multiplayer components into my game installation after the version and paths are confirmed. Do not launch the game until I ask for a real-game test; the mod package is copied into a temporary profile at launch.
+
+If my edition is unsupported, a prerequisite is missing, or an existing file conflicts, stop at that specific blocker and tell me what is needed. Do not bypass compatibility checks, overwrite an unknown loader, or modify my original save. Report what you actually prepared and verified, then identify the next technical task.
 ```
 
 ## What happens when you join a session

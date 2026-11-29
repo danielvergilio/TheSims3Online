@@ -14,6 +14,30 @@ Copy-Item .\multiplayer.config.example.json .\multiplayer.config.json
 ```
 Adjust `gameExecutable`, `documents`, `serverUrl`, `room` and **`server.worldDirectory`**. The latter points to a specific baseline `.sims3` folder with at least two available residential lots. The configuration file and save are outside of Git. For testing on the same PC, keep `serverUrl` and `server.bind` at `127.0.0.1`.
 
+### Verify or prepare the ASI loader
+
+The current game integration needs a **Win32 ASI loader** next to `TS3W.exe`. This project's tested Steam installation used ThirteenAG's Ultimate ASI Loader `v9.7.2` as `Game\Bin\wininet.dll`. TS3W imports `WININET.dll`; the tested file had SHA-256 `c7277e832f6f07af64903a99ecebab2936260cbf55eda70787c5d7b2d5b9fe60`. The loader is third-party software and is not included in this repository. Read the [official release](https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/tag/v9.7.2) before installing it.
+
+With the game closed, check whether `Game\Bin\wininet.dll` already exists. If it does, identify it and preserve it. If its hash matches the value above, the tested loader is already present. If it differs, investigate compatibility and ownership before changing anything; never overwrite an unknown DLL. If it is absent, prepare the pinned release in ignored `artifacts/`:
+
+```powershell
+New-Item -ItemType Directory -Force .\artifacts\asi-loader | Out-Null
+Invoke-WebRequest -Uri "https://github.com/ThirteenAG/Ultimate-ASI-Loader/releases/download/v9.7.2/Ultimate-ASI-Loader.zip" -OutFile .\artifacts\asi-loader\Ultimate-ASI-Loader.zip
+Get-FileHash .\artifacts\asi-loader\Ultimate-ASI-Loader.zip -Algorithm SHA256
+Expand-Archive -LiteralPath .\artifacts\asi-loader\Ultimate-ASI-Loader.zip -DestinationPath .\artifacts\asi-loader\unpacked
+Get-FileHash .\artifacts\asi-loader\unpacked\dinput8.dll -Algorithm SHA256
+```
+
+The archive must hash to `0f34758b30eaa0efb59f7ae04100db789914e1a08891b89878b8fdb189c2a7c5`; its Win32 `dinput8.dll` must hash to `c7277e832f6f07af64903a99ecebab2936260cbf55eda70787c5d7b2d5b9fe60`. Only after both checks pass and `Game\Bin\wininet.dll` is absent, copy that `dinput8.dll` there **under the name `wininet.dll`** and verify the installed hash (replace the example path with the verified game path):
+
+```powershell
+if (Test-Path "C:\path\to\The Sims 3\Game\Bin\wininet.dll") { throw "Existing loader: inspect it; do not overwrite." }
+Copy-Item .\artifacts\asi-loader\unpacked\dinput8.dll "C:\path\to\The Sims 3\Game\Bin\wininet.dll"
+Get-FileHash "C:\path\to\The Sims 3\Game\Bin\wininet.dll" -Algorithm SHA256
+```
+
+Do not use the x64 archive or replace another proxy/loader. This exact loader was observed loading a test ASI on the supported Steam build; another edition or loader version needs its own validation.
+
 ## 2. Extract the DLLs from the game itself
 
 Prerequisites: supported installation, s3pe/s3pi in `C:\Program Files\s3pe` (or `TS3_S3PE_DIR` pointing to its folder), and compiler `C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe`. The `simcore.package`, `scripts.package` and `gameplay.package` packages must be alongside the configured `TS3W.exe`.
@@ -69,17 +93,27 @@ cmake -S .\native\chat_overlay -B .\artifacts\native\chat-overlay-build -A Win32
 cmake --build .\artifacts\native\chat-overlay-build --config Release
 Copy-Item .\artifacts\native\chat-overlay-build\Release\TS3ChatOverlay.asi .\artifacts\native\TS3ChatOverlay-real.asi
 ```
-The S3MM interaction hook is also required for the current session. This upstream component is separate from the first-party bridge and chat overlay; its `Sims3MonoModder.asi` is installed in `Game\Bin`, and the observer is installed in the S3MM Mods folder. Use the pinned upstream release, generate IL from the **same local EA DLL**, and build the observer. Set `TS3_INVENTORY_ILDASM` to your `ildasm.exe` path if it is not in `PATH`:
+The S3MM interaction hook is also required for the current session. This upstream component is separate from the first-party bridge and chat overlay; its `Sims3MonoModder.asi` is installed in `Game\Bin`, and the observer is installed in the S3MM Mods folder. Use the pinned upstream `1.3.0-beta` release, generate IL from the **same local EA DLL**, and build the observer. Set `TS3_INVENTORY_ILDASM` to your `ildasm.exe` path if it is not in `PATH`:
 ```powershell
 node .\tools\prepare-s3mm-experiment.js --fetch-release
 node .\scripts\managed-flow-inspect.js dump artifacts\references\Sims3GameplaySystems.dll all
 node .\tools\build-s3mm-interaction-observer.js
 ```
-The IL dump can exceed 200 MB and is located in `artifacts/`. The builder checks the expected method and token; Failure in another build is portability information, not an invitation to remove verification. The launcher installs S3MM and observer from prepared artifacts, with hash and receipt verification. Read `tools/manage-s3mm-interaction-observer.js` before changing an existing installation.
+The IL dump can exceed 200 MB and is located in `artifacts/`. The builder checks the expected method and token; failure in another build is portability information, not an invitation to remove verification. With the loader, package, native binaries, and S3MM observer prepared, close the game and run the prelaunch installer:
 
-## 5. Launch two instances on the same PC
+```powershell
+node .\tools\install-prepared-client.js
+node .\tools\manage-s3mm-interaction-observer.js --status
+```
 
-After compiling/preparing the components and closing the game, execute **once**:
+`install-prepared-client.js` checks the tested loader, supported game version, and closed processes. It then uses the existing receipt-backed installers to place and verify S3MM, the interaction observer, bridge, and chat overlay without starting TS3. The S3MM folder comes from the stable `documents` path in `multiplayer.config.json`. The manager refuses conflicting files or an occupied S3MM Mods folder; investigate a refusal rather than deleting someone else's content. The mod package remains staged in `artifacts/` and is copied into each launch's **temporary** Documents profile, never permanently into personal Mods. Final runtime placement and loading still require a game test. Read `tools/manage-s3mm-interaction-observer.js` before changing an existing installation.
+
+## 5. Start the server and clients
+
+For separate computers, configure `server.bind` on the server machine and point each client's `serverUrl` to that reachable server. Start `Start-Multiplayer-Server.cmd` on the server, then `Start-TS3-Online.cmd` on each player's PC. The default loopback address does not connect other PCs. Use a trusted network or protected tunnel; the event/chat TCP channels do not yet have TLS. See [network and server](NETWORK-AND-SERVER.md).
+
+For a local test of the same protocol with two clients on one PC, after preparing the components and closing the game, execute **once**:
+
 ```powershell
 .\New-Multiplayer-Session.cmd
 ```

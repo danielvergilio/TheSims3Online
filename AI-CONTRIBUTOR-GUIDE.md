@@ -2,7 +2,7 @@
 
 Read this file with the maintainer's specific task. Work on native Windows with PowerShell. Use `rg`, `node .\tools\...`, and `npm.cmd` when needed. Preserve local changes and validate your work. Do not launch the game, alter its installation, import a save, or run historical installers unless the task authorizes it; use disposable save copies for game tests.
 
-If you used the clone command in the README, run `git status --short` and read this guide before running scripts. Git contains source, documentation, a mod package without NoIntro, and first-party bridge/chat/window-layout binaries in `release/`. It **does not** contain `artifacts/`, EA DLLs, a baseline save, upstream S3MM, or an ASI loader. A clone alone cannot run the game. In your first response, distinguish confirmed behavior from missing local prerequisites and propose a verifiable next step.
+If you used the clone command in the README, run `git status --short` and read this guide before running scripts. Git contains source, documentation, a mod package without NoIntro, and first-party bridge/chat/window-layout binaries in `release/`. It **does not** contain `artifacts/`, EA DLLs, a baseline save, upstream S3MM, or an ASI loader. A clone alone cannot run the game. When the user requests setup, carry out the supported preparation and installation steps in [SETUP-AND-BUILD.md](SETUP-AND-BUILD.md), verify each result, and report only concrete blockers. Do not end with a plan when the supported setup can be completed. The mod package is placed in a disposable profile when the client launches, so a game test is needed to verify that final runtime step.
 
 ## Reading order
 
