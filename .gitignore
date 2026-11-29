@@ -1,6 +1,13 @@
 artifacts/
+!artifacts/
+artifacts/*
+!artifacts/baselines/
+artifacts/baselines/*
+!artifacts/baselines/Sunset Valley.sims3/
+!artifacts/baselines/Sunset Valley.manifest.json
 evidencias-rea*.json
 multiplayer.config.json
+multiplayer.config.json.tmp-*
 
 # Generated compiler and tool output outside artifacts/.
 **/bin/
@@ -17,7 +24,7 @@ multiplayer.config.json
 *.tmp
 *.wire
 
-# Never publish game saves, third-party packages or compiled mods by accident.
+# Keep other saves, third-party packages and compiled mods out of Git.
 *.sims3/
 *.nhd
 *.package
@@ -65,3 +72,15 @@ native/autoload_probe.cpp
 *.pem
 *.pfx
 *.key
+
+# The only published game save is the prepared Sunset Valley baseline.
+!artifacts/baselines/Sunset Valley.sims3/
+artifacts/baselines/Sunset Valley.sims3/*
+!artifacts/baselines/Sunset Valley.sims3/1a5tf1l3.dat
+!artifacts/baselines/Sunset Valley.sims3/Meta.data
+!artifacts/baselines/Sunset Valley.sims3/Sunset Valley_0x0859db3c.nhd
+!artifacts/baselines/Sunset Valley.sims3/Sunset Valley_0x0859db3cExportDB.package
+!artifacts/baselines/Sunset Valley.sims3/TravelDB.package
+
+# First-party interaction observer for the supported build.
+!release/TS3MP.S3MMInteractionObserver.dll

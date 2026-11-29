@@ -6,18 +6,29 @@ const root = path.resolve(__dirname, '..');
 const candidates = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {cwd: root})
   .toString('utf8').split('\0').filter(Boolean).filter(relative => fs.existsSync(path.join(root, relative)));
 const problems = [];
+let approvedBaseline = new Set();
+try {
+  const manifest = require('./check-public-baseline').verify();
+  approvedBaseline = new Set(manifest.files.map(file => `artifacts/baselines/${manifest.save}/${file.path}`));
+  for (const file of [...approvedBaseline, 'artifacts/baselines/Sunset Valley.manifest.json'])
+    if (!candidates.includes(file)) problems.push(`${file}: published baseline file not in Git candidates`);
+} catch (error) { problems.push(`Published baseline: ${error.message}`); }
 const forbidden = /\.(?:asi|dll|exe|package|nhd|s3sa|obj|pdb|log|mdmp|dmp|bak|wire|zip|7z|pem|pfx|key)$/i;
 const approvedPackage = 'release/TS3MultiplayerObservation-v35.package';
 const approvedNative = new Set(['release/TS3RingBridge.asi', 'release/TS3ChatOverlay.asi', 'release/TS3WindowLayout.exe']);
+const approvedObserver = 'release/TS3MP.S3MMInteractionObserver.dll';
 for (const relative of candidates) {
   const file = path.join(root, relative);
   const stat = fs.statSync(file);
-  if (forbidden.test(relative) && relative.replaceAll('\\', '/') !== approvedPackage && !approvedNative.has(relative.replaceAll('\\', '/')))
+  const name = relative.replaceAll('\\', '/');
+  if (forbidden.test(relative) && name !== approvedPackage && !approvedNative.has(name) && name !== approvedObserver && !approvedBaseline.has(name))
     problems.push(`${relative}: binary, generated or private extension`);
-  if (stat.size > 1024 * 1024 && relative.replaceAll('\\', '/') !== 'release/TS3ChatOverlay.asi')
+  if (stat.size > 1024 * 1024 && name !== 'release/TS3ChatOverlay.asi' && !approvedBaseline.has(name))
     problems.push(`${relative}: larger than 1 MiB`);
+  if (approvedBaseline.has(name) && stat.size > 50 * 1024 * 1024)
+    problems.push(`${relative}: baseline file exceeds the 50 MiB warning threshold`);
   if (!/\.(?:md|js|json|cs|cpp|c|h|xml|cmd|ps1|txt|java|csproj|cmake)$/i.test(relative) &&
-      !['.gitignore', 'CMakeLists.txt'].includes(path.basename(relative))) continue;
+      !['.gitignore', '.gitattributes', 'CMakeLists.txt'].includes(path.basename(relative))) continue;
   const content = fs.readFileSync(file, 'utf8');
   const lines = content.split(/\r?\n/);
   for (let index = 0; index < lines.length; index++) {
@@ -52,6 +63,15 @@ if (candidates.includes(approvedPackage)) {
   const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
   if (manifest.sha256 !== sha256 || manifest.bytes !== bytes.length)
     problems.push(`${approvedPackage}: manifest hash or size mismatch`);
+}
+if (candidates.includes(approvedObserver)) {
+  const crypto = require('node:crypto');
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'release/interaction-observer-manifest.json'), 'utf8'));
+  for (const [file, expected] of [[manifest.file, manifest.sha256], [manifest.source, manifest.sourceSha256]]) {
+    const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex');
+    if (actual !== expected) problems.push(`${file}: observer manifest hash mismatch`);
+  }
+  if (fs.statSync(path.join(root, manifest.file)).size !== manifest.bytes) problems.push(`${manifest.file}: observer size mismatch`);
 }
 const nativeManifestPath = path.join(root, 'release/native-manifest.json');
 if (fs.existsSync(nativeManifestPath)) {

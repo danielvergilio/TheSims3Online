@@ -9,7 +9,8 @@ const {createNetworkServer} = require('./network-server');
 
 async function run() {
   const config = loadConfig(), compatibility = await computeCompatibility(config);
-  const worldDirectory = config.server?.worldDirectory || path.join(config.documents, 'Electronic Arts/The Sims 3/Saves', resolveSave(config.documents));
+  const worldDirectory = config.server?.worldDirectory ? path.resolve(root, config.server.worldDirectory) :
+    path.join(config.documents, 'Electronic Arts/The Sims 3/Saves', resolveSave(config.documents));
   const directory = path.join(root, 'artifacts/network-baseline-tests', crypto.randomUUID());
   const server = createNetworkServer({httpPort: 0, eventPort: 0, chatPort: 0, worldDirectory, compatibility, storageDirectory: path.join(directory, 'server')});
   const addresses = await server.listen();

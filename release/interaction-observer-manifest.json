@@ -1,0 +1,11 @@
+{
+  "api": 3,
+  "upstreamCommit": "d363c80ac1aa02396ce6628548e22088464ceecd",
+  "target": "Sims3.Gameplay.Interactions.InteractionInstance:RunInteractionWithoutCleanup",
+  "targetToken": "0x060000BE",
+  "source": "probe/S3MMInteractionObserver.cs",
+  "sourceSha256": "3211277251ff158ec4510fd1771887ca98bfb2d2b817add8f88f89e4e232700e",
+  "file": "release/TS3MP.S3MMInteractionObserver.dll",
+  "bytes": 7168,
+  "sha256": "24b64bdd23960685ef81856a431f23fb1b308995d7ca92d8ad94ebf26c653546"
+}

@@ -1,6 +1,6 @@
 # Engine investigation guide for collaborators and AIs
 
-This project researches **The Sims 3** engine to synchronize a session between processes. Start with the concrete question and the exact edition of the game. A result obtained in Steam 1.67 does not prove the same address, token or behavior in EA App 1.69. Only use files from your own installation; keep executables, extracted DLLs, IL, saves, dumps, and raw evidence outside of Git.
+This project researches **The Sims 3** engine to synchronize a session between processes. Start with the concrete question and the exact edition of the game. A result obtained in Steam 1.67 does not prove the same address, token or behavior in EA App 1.69. Only use files from your own installation; keep executables, extracted DLLs, IL, additional saves, dumps, and raw evidence outside of Git. The reviewed [starting save](BASELINE-SAVE.md) is the sole save exception.
 
 ## Preparation and reading
 

@@ -5,6 +5,8 @@ Permanent rule: agility without overengineering, reuse what exists and validate 
 
 Later update: All starts also require [clear temporary profile](TEMPORARY-PROFILES.md). The current contentmode is `base-only-clean-profile-v1`; the current bridge is identified in this document. The lower hashes record the first step of the base-only selection.
 
+The repository now includes a [newly prepared Sunset Valley starting save](BASELINE-SAVE.md) made in base-game mode. Statements below about an older baseline or a pending package describe the dated 2026-11-01 experiment. The included save has passed hash and network distribution checks; a real multiplayer game-load test of this exact release combination remains open.
+
 Implementation from 11/01/2026, without opening the game. Current policy: Steam `1.67.2.024037`, `Code:0.Steam-0.0.32`, executable `TS3W.exe`, base game only. Old, unknown builds or builds from other editions are rejected before starting. The version is read from `Game/Bin/skuversion.txt`; the local PE only reports `0.0.0.32` and does not identify the TS3 patch.
 
 Production policy confirmed by user on 11/2/2026: accept the latest version of each supported edition. Each edition will have its own build allowed; do not require exclusively EA App nor compare versions from different channels as a single sequence. Previous builds and editions still without technical support continue to be rejected.

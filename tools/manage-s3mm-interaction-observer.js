@@ -20,14 +20,28 @@ function targets(s3mmDirectory) {
 }
 function inputs() {
   const preparation = JSON.parse(fs.readFileSync(path.join(directory, 'preparation.json'), 'utf8'));
-  const build = JSON.parse(fs.readFileSync(path.join(buildDirectory, 'build.json'), 'utf8'));
   const binary = path.resolve(root, preparation.binary.file);
-  const observer = path.join(buildDirectory, observerName);
-  const record = build.files.find(item => path.resolve(root, item.file) === observer);
-  if (build.api !== 3 || preparation.api !== 3 || build.commit !== preparation.commit || !record ||
-      digest(binary) !== preparation.binary.sha256 || digest(observer) !== record.sha256)
-    throw Error('Build ou binario S3MM nao conferem com os manifestos.');
-  return [{source: binary, sha256: preparation.binary.sha256}, {source: observer, sha256: record.sha256}];
+  const buildFile = path.join(buildDirectory, 'build.json');
+  let observer, observerSha256, observerCommit;
+  if (fs.existsSync(buildFile)) {
+    const build = JSON.parse(fs.readFileSync(buildFile, 'utf8'));
+    observer = path.join(buildDirectory, observerName);
+    const record = build.files.find(item => path.resolve(root, item.file) === observer);
+    if (build.api !== 3 || !record) throw Error('Local S3MM observer build is incomplete.');
+    observerSha256 = record.sha256;
+    observerCommit = build.commit;
+  } else {
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'release/interaction-observer-manifest.json'), 'utf8'));
+    observer = path.join(root, manifest.file);
+    if (manifest.api !== 3 || digest(path.join(root, manifest.source)) !== manifest.sourceSha256 ||
+        fs.statSync(observer).size !== manifest.bytes) throw Error('Prebuilt S3MM observer manifest does not match source.');
+    observerSha256 = manifest.sha256;
+    observerCommit = manifest.upstreamCommit;
+  }
+  if (preparation.api !== 3 || observerCommit !== preparation.commit ||
+      digest(binary) !== preparation.binary.sha256 || digest(observer) !== observerSha256)
+    throw Error('S3MM binaries do not match the pinned manifests.');
+  return [{source: binary, sha256: preparation.binary.sha256}, {source: observer, sha256: observerSha256}];
 }
 function status() {
   if (!fs.existsSync(receiptFile)) return {status: 'not-installed'};
@@ -42,6 +56,7 @@ function status() {
 }
 function install(s3mmDirectory) {
   assertGamesClosed();
+  fs.mkdirSync(buildDirectory, {recursive: true});
   if (fs.existsSync(receiptFile)) {
     const previous = status();
     if (previous.status !== 'removed' || previous.files.some(file => file.present))

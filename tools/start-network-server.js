@@ -6,7 +6,7 @@ const {createNetworkServer} = require('./network-server');
 
 async function startConfiguredServer(config = loadConfig()) {
   const options = config.server || {};
-  const worldDirectory = options.worldDirectory ? path.resolve(options.worldDirectory) :
+  const worldDirectory = options.worldDirectory ? path.resolve(root, options.worldDirectory) :
     path.join(config.documents, 'Electronic Arts/The Sims 3/Saves', resolveSave(config.documents));
   const server = createNetworkServer({
     host: options.bind || '127.0.0.1', httpPort: options.httpPort ?? 47649,

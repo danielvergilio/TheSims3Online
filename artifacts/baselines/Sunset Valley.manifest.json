@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "save": "Sunset Valley.sims3",
+  "worldManifestSha256": "b65a998250994dacc5194acf4981af2bcbfdbacfcfc560dbe44757d9cd132ba9",
+  "bytes": 17290872,
+  "files": [
+    {
+      "path": "1a5tf1l3.dat",
+      "size": 26,
+      "sha256": "6367f5f4aed9fca5d073e4ca14faba1ead55070c8b3e1366d597fb95c4be840d"
+    },
+    {
+      "path": "Meta.data",
+      "size": 395,
+      "sha256": "8980a171461378e336c3f9ca154359064e7e64a2df3a9e1c40044d4c182d2999"
+    },
+    {
+      "path": "Sunset Valley_0x0859db3c.nhd",
+      "size": 16887410,
+      "sha256": "668932ad11cc9707adeb6b4a612b69e160a7723ff8db11c3d23710bec468ed1e"
+    },
+    {
+      "path": "Sunset Valley_0x0859db3cExportDB.package",
+      "size": 335367,
+      "sha256": "d3ceb5ce95555cbe14fd997293bc8d976d4094039a19565d4a753f160c5b708e"
+    },
+    {
+      "path": "TravelDB.package",
+      "size": 67674,
+      "sha256": "983982773cee542628bae7f99950a77e0eae7f692c08ceaf2f014cfa69369a3f"
+    }
+  ]
+}

@@ -2,7 +2,23 @@
 
 This guide is for an AI working with a person who has **their own installation** of The Sims 3. Run commands in the root of this repository, in Windows/PowerShell. The Steam edition `TS3W.exe` 1.67.2.024037 is the only one that the current bridge supports. Anyone who has EA App/1.69 or another edition can contribute to the investigation described at the end; You should not bypass the version check to start multiplayer.
 
-## 1. Check the status before updating
+## First-time player setup
+
+Install Git and a current Node.js with built-in `fetch` and `AbortSignal.timeout`. Clone the repository and locate the owner's `TS3W.exe`. With the game closed, run:
+
+```powershell
+node .\tools\setup-multiplayer.js --game "C:\path\to\The Sims 3\Game\Bin\TS3W.exe"
+```
+
+The command checks the exact supported build and the [included starting save](BASELINE-SAVE.md), stages the reviewed mod package, bridge, chat, window tool, and interaction observer, downloads and verifies the pinned upstream ASI loader and S3MM, installs the native files, and writes local configuration plus a server compatibility record. It does not launch the game. Use `--server-url http://SERVER-IP:47649`, `--room ROOM`, `--player-name NAME`, and `--bind SERVER-IP` where applicable. `--prepare-only` stages and checks downloads without writing to the game installation. Existing conflicting files are preserved and reported for investigation.
+
+The official client launch copies the package into a disposable Documents profile. Start the server on its chosen machine with `Start-Multiplayer-Server.cmd`, then start one client per player's PC with `Start-TS3-Online.cmd`. [Network and server setup](NETWORK-AND-SERVER.md) explains the ports and dedicated-server path. Two local clients are useful for testing but are not required for normal play. The included save and binaries still need a real multiplayer game test from a clean setup.
+
+The remaining sections document a source rebuild and manual component inspection. A player using the included release does not need s3pe, extracted EA DLLs, `csc.exe`, `ildasm.exe`, Visual Studio, REA, or Ghidra.
+
+## Source rebuild and manual setup
+
+### 1. Check the status before updating
 ```powershell
 git status --short
 ```
@@ -12,7 +28,7 @@ Copy `multiplayer.config.example.json` to `multiplayer.config.json`:
 ```powershell
 Copy-Item .\multiplayer.config.example.json .\multiplayer.config.json
 ```
-Adjust `gameExecutable`, `documents`, `serverUrl`, `room` and **`server.worldDirectory`**. The latter points to a specific baseline `.sims3` folder with at least two available residential lots. The configuration file and save are outside of Git. For testing on the same PC, keep `serverUrl` and `server.bind` at `127.0.0.1`.
+Adjust `gameExecutable`, `documents`, `serverUrl`, `room` and **`server.worldDirectory`**. The example selects the included Sunset Valley baseline; another `.sims3` save needs at least two available residential lots. The private configuration is outside of Git. For testing on the same PC, keep `serverUrl` and `server.bind` at `127.0.0.1`.
 
 ### Verify or prepare the ASI loader
 

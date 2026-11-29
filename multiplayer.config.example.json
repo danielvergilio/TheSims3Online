@@ -1,7 +1,7 @@
 {
   "serverUrl": "http://127.0.0.1:47649",
-  "room": "teste",
-  "playerName": "Jogador",
+  "room": "test",
+  "playerName": "Player",
   "gameExecutable": "C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3W.exe",
   "documents": null,
   "contentFiles": [],
@@ -10,6 +10,6 @@
     "httpPort": 47649,
     "eventPort": 47647,
     "chatPort": 47648,
-    "worldDirectory": null
+    "worldDirectory": "artifacts/baselines/Sunset Valley.sims3"
   }
 }

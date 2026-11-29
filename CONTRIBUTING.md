@@ -11,7 +11,7 @@ The current runtime runs on **native Windows, PowerShell, Steam TS3W 1.67 x86**.
 - The S3MM hook uses a pinned upstream version in `tools/prepare-s3mm-experiment.js`; its builder requires a local IL dump in `artifacts/autoload-managed/`. The setup guide contains the commands. Do not substitute another version without checking tokens, hashes, and behavior.
 - `NoIntroMaxis.package` is an optional local asset. The public mod package is built **without** it. Do not add a third-party copy to Git.
 
-Copy `multiplayer.config.example.json` to `multiplayer.config.json` and adjust the local paths. This configuration file is ignored. The `server.worldDirectory` value must point to **a specific save baseline** of yours; it is not in Git. Use only disposable copies for testing. `New-Multiplayer-Session.cmd` starts a new session; the other shortcuts attempt to recover existing identities.
+Run `node .\tools\setup-multiplayer.js --game "<TS3W.exe path>"` for the supported edition. It creates the ignored `multiplayer.config.json`, prepares the included [Sunset Valley baseline](BASELINE-SAVE.md), stages release binaries, and installs native components. Use only disposable client copies for testing. `New-Multiplayer-Session.cmd` starts a new local session; the other shortcuts attempt to recover existing identities.
 
 ## Focused validation
 
@@ -31,7 +31,7 @@ git status --short
 git diff --check
 git diff
 ```
-Also run `node .\scripts\check-github-readiness.js` to review Git candidates. Do not add `artifacts/`, `.sims3`, EA DLLs, third-party binaries, logs, dumps, or tokens to pull requests. The reviewed first-party package and native binaries under `release/` are the only binary exceptions; their hashes are in manifests. Report a real-game test using disposable save copies, an exact version, reproducible actions, and the actual observations. Redact session IDs, credentials, and personal information from logs.
+Also run `node .\scripts\check-github-readiness.js` to review Git candidates. Do not add other `artifacts/`, saves, EA DLLs, third-party binaries, logs, dumps, or tokens to pull requests. The one tracked baseline and reviewed first-party binaries under `release/` are the only binary exceptions; their hashes are in manifests. Report a real-game test using disposable save copies, an exact version, reproducible actions, and the actual observations. Redact session IDs, credentials, and personal information from logs.
 
 ## How to choose a task
 
