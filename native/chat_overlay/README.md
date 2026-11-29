@@ -27,4 +27,4 @@ Copy-Item .\artifacts\native\chat-overlay-build\Release\TS3ChatOverlay.asi .\art
 
 The CMake build fetches the pinned Dear ImGui and MinHook versions. `native/build_chat_overlay.cmd` is an alternative when their sources already exist under `artifacts/chat-deps/`; it is not the clean-clone route. The official launcher verifies and installs the resulting ASI with the game closed. Do not run the standalone `scripts/Install.ps1` for the current multiplayer setup.
 
-See [setup and build](../../SETUP-AND-BUILD.md) for the complete mod, bridge, S3MM, save, and two-instance procedure. The bundled overlay includes third-party code; its notices are in [release](../../release/README.md) and [dependency notes](LICENSE_NOTES.md).
+See [setup and build](../../docs/SETUP-AND-BUILD.md) for the complete mod, bridge, S3MM, save, and two-instance procedure. The bundled overlay includes third-party code; its notices are in [release](../../release/README.md) and [dependency notes](LICENSE_NOTES.md).

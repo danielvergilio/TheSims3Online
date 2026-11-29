@@ -51,4 +51,4 @@ node .\tools\test-world-download-responsiveness.js
 - Bridge: `79bfcd53ce8ab4c54b1386e16e21bbf90f5a8893829f8b6ad39ea13e7aa9fa85`.
 - Overlay: `eaa6885fb73e26cd2ac399d23c11f77d9e4e5d58950ee864aa05cc2834797061`.
 
-At the close of this 1 November round, `artifacts/player-package-update.pending` prepared the installation for the next official start and real-game synchronization with these exact builds was still pending. Later `/2` tests used two instances, server identities, temporary profiles and separate caches; see [README.md](README.md) for their limited results. The hashes above identify this dated performance build, not the latest release.
+At the close of this 1 November round, `artifacts/player-package-update.pending` prepared the installation for the next official start and real-game synchronization with these exact builds was still pending. Later `/2` tests used two instances, server identities, temporary profiles and separate caches; see [README.md](../README.md) for their limited results. The hashes above identify this dated performance build, not the latest release.

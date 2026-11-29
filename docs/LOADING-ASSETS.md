@@ -10,7 +10,7 @@ These commands let a contributor replace the two loading tracks, the artwork on 
 - The Windows .NET Framework v4 compiler at `C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe`.
 - Your own game installation for image and caption packages. The builders read `Game\Bin\UI\UI.package` and base-game resources from it; they do not modify it. The current layout IDs and runtime were validated on the supported Steam 1.67 build. Inventory another edition before adapting the builder.
 
-For music, the command obtains the pinned EALayer3 0.6.2 encoder through [`download-ealayer3.js`](scripts/download-ealayer3.js) and verifies both archive and executable SHA-256 values. Supply audio that you have permission to use.
+For music, the command obtains the pinned EALayer3 0.6.2 encoder through [`download-ealayer3.js`](../scripts/download-ealayer3.js) and verifies both archive and executable SHA-256 values. Supply audio that you have permission to use.
 
 ## Replace music
 
@@ -30,11 +30,11 @@ node .\scripts\create-loading-assets.js image "C:\path\to\artwork.jpg" "C:\path\
 
 You can pass the game root or its `Game\Bin\TS3W.exe`. If `multiplayer.config.json` already has the correct executable, omit the second argument. PNG, JPEG, WebP, BMP, TIFF, and GIF are accepted; GIF uses its first frame. Non-PNG inputs are converted to PNG without resizing. Keep the important design near the center: the game lays the image behind a 4:3 UI and may crop the sides on some window sizes.
 
-The generated `TS3MultiplayerLoadingScreen.package` contains the image plus locally derived `AppLoadingScreen` and `GameLoadingScreen` layouts. It hides the startup flash effects and the world-loading family/tip panel while keeping both progress bars. The builder requires the exact expected controls and fails when another game's layout differs. It never edits `UI.package` itself. The project's current artwork is [`assets/loading-screen.png`](assets/loading-screen.png).
+The generated `TS3MultiplayerLoadingScreen.package` contains the image plus locally derived `AppLoadingScreen` and `GameLoadingScreen` layouts. It hides the startup flash effects and the world-loading family/tip panel while keeping both progress bars. The builder requires the exact expected controls and fails when another game's layout differs. It never edits `UI.package` itself. The project's current artwork is [`assets/loading-screen.png`](../assets/loading-screen.png).
 
 ## Change the captions
 
-Edit the ten strings in [`loading-text.json`](loading-text.json), then run:
+Edit the ten strings in [`loading-text.json`](../loading-text.json), then run:
 
 ```powershell
 node .\scripts\create-loading-assets.js text "C:\path\to\The Sims 3" .\loading-text.json

@@ -1,11 +1,11 @@
 <!-- project-agility-rule -->
-Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md and NRAAS-REFERENCE.md in the project root.
+Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md at the project root and docs/NRAAS-REFERENCE.md.
 
 # Validation v33
 
 Package installed in both profiles: `6f3568a6a35bc02369ef45bc3380ebed4d93dafd40fb515534a2ba929be939dd`. Native bridge: `232af0fbe9a30b06241f3736086a4300865e87bd393a3c65b3308175cff9e14d`.
 
-Execution session: [1793413355424-831d74ed-201b-431d-8287-1324e3b04831](artifacts/player-sessions/1793413355424-831d74ed-201b-431d-8287-1324e3b04831/test.json). The original save remained preserved; both games used copies of Sunset Valley.
+Execution session: [1793413355424-831d74ed-201b-431d-8287-1324e3b04831](../artifacts/player-sessions/1793413355424-831d74ed-201b-431d-8287-1324e3b04831/test.json). The original save remained preserved; both games used copies of Sunset Valley.
 
 ## Observed result
 
@@ -40,4 +40,4 @@ Universal execution compatibility is not yet proven. The inventory examined 22,2
 
 Monitor does not reconcile during actions. Cancellation covers GroupId and LinkedInteractionInstance; independent children created by AddNext without explicit linkage do not receive a speculative assignment. The TS3's neutral stance preserves your basic breathing. There is no universal interception of arbitrary animations from other mods.
 
-[JSON receipt](artifacts/v33-validation.json) · [Structural inventory](artifacts/interaction-coverage-audit.json)
+[JSON receipt](../artifacts/v33-validation.json) · [Structural inventory](../artifacts/interaction-coverage-audit.json)

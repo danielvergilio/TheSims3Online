@@ -1,15 +1,15 @@
 <!-- project-agility-rule -->
-Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md and NRAAS-REFERENCE.md in the project root.
+Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md at the project root and docs/NRAAS-REFERENCE.md.
 
 # Useful options for The Sims 3 multiplayer
 
-Historical argument survey from 30 October 2026. Sections below describe what was applied or pending at that date; they are not the current launch command or profile architecture. See [README.md](README.md) and `tools/game-startup.js` for the active `/2` startup.
+Historical argument survey from 30 October 2026. Sections below describe what was applied or pending at that date; they are not the current launch command or profile architecture. See [README.md](../README.md) and `tools/game-startup.js` for the active `/2` startup.
 
 Revision 10/30/2026 from [ARGUMENTS-TS3W.md](TS3W-ARGUMENTS.md), IL extracted from the game and current implementation of the mod. Arguments help prepare the session; Transport and state enforcement remain the responsibility of multiplayer.
 
 ## What has already been applied
 
-The [tools/game-startup.js](tools/game-startup.js) helper now produces:
+The [tools/game-startup.js](../tools/game-startup.js) helper now produces:
 ```text
 TS3W.exe -w -disablestoryprogression -worldFile:"Sunset Valley.sims3"
 ```
@@ -128,7 +128,7 @@ All below are passed to `TS3W.exe`. They are options for different tasks: they d
 
 The most strategic candidates to delve deeper into are **gameflow**, **script root selection**, **simtest/script**, and **NoRender**. They can help build your own startup/harness or study an instance dedicated to simulation. This is an engineering direction, not a confirmation that there is already a ready-made multiplayer server in the executable.
 
-The new evidence is in [cli-details.json](artifacts/multiplayer-options/cli-details.json), with identities of the binaries and hashes of the disassemblies. The autosave unit is preserved in [AutoSave-Simulate.il](artifacts/multiplayer-options/AutoSave-Simulate.il) and [StopWatch-TickStyles.il](artifacts/multiplayer-options/StopWatch-TickStyles.il). Reproduction: `node .\scripts\cli-multiplayer-details.js`.
+The new evidence is in [cli-details.json](../artifacts/multiplayer-options/cli-details.json), with identities of the binaries and hashes of the disassemblies. The autosave unit is preserved in [AutoSave-Simulate.il](../artifacts/multiplayer-options/AutoSave-Simulate.il) and [StopWatch-TickStyles.il](../artifacts/multiplayer-options/StopWatch-TickStyles.il). Reproduction: `node .\scripts\cli-multiplayer-details.js`.
 
 ## Technical priority after this configuration
 
@@ -147,19 +147,19 @@ This establishes a real consumer of the argument beyond reading the name. It doe
 
 In the mod, `ProcessInbound` is scheduled by `AlarmManager` in game minutes; the `OnUiTick` callback doesn't call it, it just publishes counters. Therefore, the TCP connection remaining open does not prove that messages are being applied with the clock blocked. The minimization/pause test must measure transport, clock advancement and application of commands separately, respecting the thread required by the simulator.
 
-The chain and sorting of all 239 keys/24 families are in [review-nonstory.md](artifacts/multiplayer-options/review-nonstory.md); The script `scripts/mp-options-review.js triage` produces the classification by key. This coverage is screening, not complete decompilation of all consumers.
+The chain and sorting of all 239 keys/24 families are in [review-nonstory.md](../artifacts/multiplayer-options/review-nonstory.md); The script `scripts/mp-options-review.js triage` produces the classification by key. This coverage is screening, not complete decompilation of all consumers.
 
-The structured result is in [triage.json](artifacts/multiplayer-options/triage.json): 1 initial protection applied; 5 operational priorities (including existing window/save arguments); 1 complement to autonomy control; 11 laboratory options; 49 non-standard due to effect on mode/policy; 83 local preferences; 89 with no demonstrated multiplayer benefit or no fully vetted consumer. The 24 indexed families are resource paths/configurations.
+The structured result is in [triage.json](../artifacts/multiplayer-options/triage.json): 1 initial protection applied; 5 operational priorities (including existing window/save arguments); 1 complement to autonomy control; 11 laboratory options; 49 non-standard due to effect on mode/policy; 83 local preferences; 89 with no demonstrated multiplayer benefit or no fully vetted consumer. The 24 indexed families are resource paths/configurations.
 
 ## Evidence and reproduction
 
-- [Complete StoryProgressionService class in IL](artifacts/multiplayer-options/StoryProgressionService.il), extracted by streaming, without keeping the entire assembly in RAM.
-- [DLL identity, dump hash, and extraction limits](artifacts/multiplayer-options/story-extraction.json).
-- [Package options and hashes before change](artifacts/multiplayer-options/profiles-before.json).
-- [Current options and hashes](artifacts/multiplayer-options/profiles-current.json).
-- [REA: exported evidence](artifacts/multiplayer-options/rea-story-evidence.json). REA's inspection of DLL members reached the 64 MiB representation limit and returned partial coverage, with no method bodies. It confirms identity/type; the flow was examined in the already extracted and validated IL, not inferred from the empty REA collections.
-- [Managed arguments notes](artifacts/cli-arguments/managed-notes.md) and [structured catalog](artifacts/cli-arguments/catalog.json).
-- [Review of other options, minimization chain and clock fonts](artifacts/multiplayer-options/review-nonstory.md).
+- [Complete StoryProgressionService class in IL](../artifacts/multiplayer-options/StoryProgressionService.il), extracted by streaming, without keeping the entire assembly in RAM.
+- [DLL identity, dump hash, and extraction limits](../artifacts/multiplayer-options/story-extraction.json).
+- [Package options and hashes before change](../artifacts/multiplayer-options/profiles-before.json).
+- [Current options and hashes](../artifacts/multiplayer-options/profiles-current.json).
+- [REA: exported evidence](../artifacts/multiplayer-options/rea-story-evidence.json). REA's inspection of DLL members reached the 64 MiB representation limit and returned partial coverage, with no method bodies. It confirms identity/type; the flow was examined in the already extracted and validated IL, not inferred from the empty REA collections.
+- [Managed arguments notes](../artifacts/cli-arguments/managed-notes.md) and [structured catalog](../artifacts/cli-arguments/catalog.json).
+- [Review of other options, minimization chain and clock fonts](../artifacts/multiplayer-options/review-nonstory.md).
 ```powershell
 node .\scripts\multiplayer-options-analysis.js extract
 node .\scripts\multiplayer-options-analysis.js profiles

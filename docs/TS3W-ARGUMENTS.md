@@ -1,5 +1,5 @@
 <!-- project-agility-rule -->
-Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md and NRAAS-REFERENCE.md in the project root.
+Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md at the project root and docs/NRAAS-REFERENCE.md.
 
 # TS3W.exe arguments — catalog extracted from the game
 
@@ -518,14 +518,14 @@ The queries below use the same service, but another section. Appending `-nome` t
 
 ### Verifiable files
 
-- [Structured catalog and limitations](artifacts/cli-arguments/catalog.json).
-- [CSV to filter in Excel](artifacts/cli-arguments/catalog.csv).
-- [Native queries and disassembly by address](artifacts/cli-arguments/native-inventory.json).
-- [Revised native copies, tables and families](artifacts/cli-arguments/native-reviewed.json).
-- [Managed inventory, hashes, MVIDs and coverage](artifacts/cli-arguments/managed-inventory.json).
-- [Exact IL context of queries](artifacts/cli-arguments/managed-evidence.json).
-- [Detailed interpretation, managed formats and defaults](artifacts/cli-arguments/managed-notes.md).
-- [Evidence exported from REA](artifacts/cli-arguments/rea-evidence.json): inspection of SimIFace and PE imports, including the tolower used in normalization.
+- [Structured catalog and limitations](../artifacts/cli-arguments/catalog.json).
+- [CSV to filter in Excel](../artifacts/cli-arguments/catalog.csv).
+- [Native queries and disassembly by address](../artifacts/cli-arguments/native-inventory.json).
+- [Revised native copies, tables and families](../artifacts/cli-arguments/native-reviewed.json).
+- [Managed inventory, hashes, MVIDs and coverage](../artifacts/cli-arguments/managed-inventory.json).
+- [Exact IL context of queries](../artifacts/cli-arguments/managed-evidence.json).
+- [Detailed interpretation, managed formats and defaults](../artifacts/cli-arguments/managed-notes.md).
+- [Evidence exported from REA](../artifacts/cli-arguments/rea-evidence.json): inspection of SimIFace and PE imports, including the tolower used in normalization.
 
 ### Reproduce in this project's environment
 ```powershell

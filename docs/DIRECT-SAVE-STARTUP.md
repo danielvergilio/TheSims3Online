@@ -1,9 +1,9 @@
 <!-- project-agility-rule -->
-Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md and NRAAS-REFERENCE.md in the project root.
+Permanent rule: act quickly, avoid overengineering, reuse what exists and validate in a focused way; deepen with REA/Ghidra only when necessary. See AGENTS.md at the project root and docs/NRAAS-REFERENCE.md.
 
 # The Sims 3 — open directly in a save
 
-Technical and operational record of the discovery validated on **10/30/2026**. The launcher and profiles sections describe that historical stage; the current `/2` flow downloads the server baseline to a clean temporary profile, as described in [README.md](README.md) and [NETWORK-E-SERVER.md](NETWORK-AND-SERVER.md).
+Technical and operational record of the discovery validated on **10/30/2026**. The launcher and profiles sections describe that historical stage; the current `/2` flow downloads the server baseline to a clean temporary profile, as described in [README.md](../README.md) and [NETWORK-E-SERVER.md](NETWORK-AND-SERVER.md).
 
 The subsequent survey of the other arguments is in [TS3W-ARGUMENTS.md](TS3W-ARGUMENTS.md): 239 names recovered and 24 families indexed, with consumers, reading types and coverage limits. Only `worldFile` and `w` have previous validation running in this investigation.
 
@@ -100,7 +100,7 @@ The variable is read by the launcher and removed from the environment sent to th
 
 The existing shortcut is:
 
-[Start-TS3-Multiplayer.cmd](Start-TS3-Multiplayer.cmd)
+[Start-TS3-Multiplayer.cmd](../Start-TS3-Multiplayer.cmd)
 
 It calls `tools/start-two-games.js`. The launcher has been updated to use `worldFile` in both instances, preserving its relay and window organizer.
 
@@ -125,13 +125,13 @@ The launcher validates the existence of the folder in each profile. It does not 
 
 Common logic:
 
-[tools/game-startup.js](tools/game-startup.js)
+[tools/game-startup.js](../tools/game-startup.js)
 
 Consumers:
 
-- [tools/start-two-games.js](tools/start-two-games.js)
-- [tools/launch-second-game.js](tools/launch-second-game.js)
-- [scripts/start-one-autoload-test.js](scripts/start-one-autoload-test.js)
+- [tools/start-two-games.js](../tools/start-two-games.js)
+- [tools/launch-second-game.js](../tools/launch-second-game.js)
+- [scripts/start-one-autoload-test.js](../scripts/start-one-autoload-test.js)
 
 Example equivalent to project initialization, for code inside `tools/`:
 ~~~javascript
@@ -526,7 +526,7 @@ IL/RES dumps have been moved to `artifacts/autoload-managed/`, a folder ignored 
 
 Additional technical report:
 
-[scripts/managed-flow-findings.md](scripts/managed-flow-findings.md)
+[scripts/managed-flow-findings.md](../scripts/managed-flow-findings.md)
 
 ## 12. Code checks
 

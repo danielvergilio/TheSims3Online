@@ -55,8 +55,7 @@ multiplayer.config.json.tmp-*
 # Generated local disassembly; the scripts that produce it remain source.
 scripts/*.asm.txt
 
-# Separate browser experiment and obsolete one-off installers/mutators.
-web-port/
+# Obsolete one-off installers/mutators.
 tools/install-v*.js
 tools/deploy-bridge-v*.js
 tools/install-autoload-package.js

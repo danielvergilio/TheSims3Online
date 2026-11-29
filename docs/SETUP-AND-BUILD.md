@@ -14,7 +14,7 @@ The command checks the exact supported build and the [included starting save](BA
 
 The official client launch copies the package into a disposable Documents profile. Start the server on its chosen machine with `Start-Multiplayer-Server.cmd`, then start one client per player's PC with `Start-TS3-Online.cmd`. [Network and server setup](NETWORK-AND-SERVER.md) explains the ports and dedicated-server path. Two local clients are useful for testing but are not required for normal play. The included save and binaries still need a real multiplayer game test from a clean setup.
 
-For the graphical path, open [`release/TheSims3OnlineLauncher.exe`](release/TheSims3OnlineLauncher.exe) on both PCs. It has Play, Host and Rooms tabs. Host can choose local LAN, a separately configured virtual network with a manually supplied local VPN IPv4, or a temporary public internet tunnel. The host copies the generated code, then starts their game. Internet hosting can make a room visible after creation when a Cloudflare directory is configured; the directory is not deployed for players yet. The launcher checks for a supported Steam 1.67 installation, offers to locate `TS3W.exe`, checks internet every 30 seconds, and runs the existing setup command on first use. See [LAUNCHER.md](LAUNCHER.md) for interface behavior and [DIRECT-LINK-TEST.md](DIRECT-LINK-TEST.md) for transport tests and security limits.
+For the graphical path, open [`release/TheSims3OnlineLauncher.exe`](../release/TheSims3OnlineLauncher.exe) on both PCs. It has Play, Host and Rooms tabs. Host can choose local LAN, a separately configured virtual network with a manually supplied local VPN IPv4, or a temporary public internet tunnel. The host copies the generated code, then starts their game. Internet hosting can make a room visible after creation when a Cloudflare directory is configured; the directory is not deployed for players yet. The launcher checks for a supported Steam 1.67 installation, offers to locate `TS3W.exe`, checks internet every 30 seconds, and runs the existing setup command on first use. See [LAUNCHER.md](LAUNCHER.md) for interface behavior and [DIRECT-LINK-TEST.md](DIRECT-LINK-TEST.md) for transport tests and security limits.
 
 The **Test with 2 windows** button starts the isolated local two-instance test with the included baseline, separate temporary profiles, and the existing side-by-side window helper. It uses the `/2` server on loopback and does not need a VPN or public tunnel. The graphical button has been built but still needs a real-game test. Do not run it while another TS3 instance is open.
 
@@ -30,7 +30,7 @@ The remaining sections document a source rebuild and manual component inspection
 ```powershell
 git status --short
 ```
-Update with `git pull` only after reviewing and preserving local changes. Read [AGENTS.md](AGENTS.md) and [AI-CONTRIBUTOR-GUIDE.md](AI-CONTRIBUTOR-GUIDE.md). Close all `TS3W.exe` instances before installing new binaries. Never test on the only copy of a personal save.
+Update with `git pull` only after reviewing and preserving local changes. Read [AGENTS.md](../AGENTS.md) and [AI-CONTRIBUTOR-GUIDE.md](AI-CONTRIBUTOR-GUIDE.md). Close all `TS3W.exe` instances before installing new binaries. Never test on the only copy of a personal save.
 
 Copy `multiplayer.config.example.json` to `multiplayer.config.json`:
 ```powershell
@@ -82,7 +82,7 @@ Outputs: `artifacts/TS3MultiplayerObservation.dll`, `artifacts/create-probe-pack
 ```powershell
 node .\tools\build-player-spawn-package.js
 ```
-The [prebuilt package](release/README.md) is **without NoIntro**; rebuilding may produce a different SHA because of compiler identity or timestamps. Do not present a test of one build as evidence for another. For an isolated build, use `--output artifacts\github-build\test.package --without-nointro`. To use the prebuilt package instead of rebuilding it:
+The [prebuilt package](../release/README.md) is **without NoIntro**; rebuilding may produce a different SHA because of compiler identity or timestamps. Do not present a test of one build as evidence for another. For an isolated build, use `--output artifacts\github-build\test.package --without-nointro`. To use the prebuilt package instead of rebuilding it:
 
 ```powershell
 New-Item -ItemType Directory -Force .\artifacts | Out-Null
@@ -91,7 +91,7 @@ Copy-Item .\release\TS3MultiplayerObservation-v35.package .\artifacts\TS3Multipl
 
 ## 4. Prepare the native components
 
-The [native release](release/README.md) includes the bridge, chat overlay, and window layout executable built from this source. Put them in the paths expected by the launcher:
+The [native release](../release/README.md) includes the bridge, chat overlay, and window layout executable built from this source. Put them in the paths expected by the launcher:
 
 ```powershell
 New-Item -ItemType Directory -Force .\artifacts\native | Out-Null
@@ -145,7 +145,7 @@ The launcher validates the version, installs or updates bridge/overlay if necess
 
 To return to the existing room, use `Start-TS3-Multiplayer.cmd`. To keep one player open and only reconnect the second one after its instance closes, use `Reconnect-Player-2.cmd`. `Start-TS3-Online.cmd` opens a single client; on separate machines, start `Start-Multiplayer-Server.cmd` on the server computer and configure the clients' `serverUrl`. The default is loopback. For internet experiments, use the protected bridge described above; do not expose the raw event/chat ports publicly.
 
-The baseline save must not be updated during the session. The mod blocks UI saving, Buy/Build mode, Edit Town, and controls that would diverge between clients. When an instance closes, its temporary profile is discarded and its log is archived in the local cache. See [README.md](README.md) and [synchronization and recovery](SYNCHRONIZATION-AND-RECOVERY.md).
+The baseline save must not be updated during the session. The mod blocks UI saving, Buy/Build mode, Edit Town, and controls that would diverge between clients. When an instance closes, its temporary profile is discarded and its log is archived in the local cache. See [README.md](../README.md) and [synchronization and recovery](SYNCHRONIZATION-AND-RECOVERY.md).
 
 ## Other editions: contribution path
 

@@ -32,7 +32,7 @@ const report = {
 };
 const output = path.join(root, 'artifacts/nraas-index.json');
 fs.writeFileSync(output, JSON.stringify(report, null, 2) + '\n');
-const guidePath = path.join(root, 'NRAAS-REFERENCE.md');
+const guidePath = path.join(root, 'docs/NRAAS-REFERENCE.md');
 let guideWords;
 if (fs.existsSync(guidePath)) {
   const guide = fs.readFileSync(guidePath, 'utf8');

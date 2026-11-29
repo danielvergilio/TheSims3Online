@@ -13,7 +13,7 @@ Run `node .\scripts\run-loading-text-inventory.js "C:\path\to\The Sims 3"` to in
 
 ## Build and installation
 
-The current [`loading-text.json`](loading-text.json) contains ten short English captions. Run `node .\scripts\create-loading-assets.js text "C:\path\to\The Sims 3" .\loading-text.json` to build a new package from them. The helper uses the contributor's game resources to find the matching keys and creates a sparse English STBL with only the project strings. It produces a new ignored output directory and selects the new package in local configuration when one exists. The checked-in release package contains the same ten current captions.
+The current [`loading-text.json`](../loading-text.json) contains ten short English captions. Run `node .\scripts\create-loading-assets.js text "C:\path\to\The Sims 3" .\loading-text.json` to build a new package from them. The helper uses the contributor's game resources to find the matching keys and creates a sparse English STBL with only the project strings. It produces a new ignored output directory and selects the new package in local configuration when one exists. The checked-in release package contains the same ten current captions.
 
 The launcher copies the selected package to the temporary profile's exact allowlist and `Resource.cfg`, and its hash enters server/client compatibility. The game chooses the caption order, so do not rely on the order in the JSON file to control display timing. Keep each caption independently meaningful, short, and on one line. Test both initial startup and direct `-worldFile` loading. For all three asset builders, see [LOADING-ASSETS.md](LOADING-ASSETS.md).
 
