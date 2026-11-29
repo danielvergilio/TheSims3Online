@@ -28,7 +28,7 @@
 Copy this message to your coding agent:
 
 ```text
-git clone https://github.com/danielvergilio/TheSims3Online.git
+git clone https://github.com/diliotech/TheSims3Online.git
 Set-Location .\TheSims3Online
 
 I want to contribute to TheSims3Online. Work on Windows with PowerShell.

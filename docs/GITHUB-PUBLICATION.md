@@ -1,6 +1,6 @@
 # GitHub publication inventory and limits
 
-Initial screening was performed on 27 November 2026 for [TheSims3Online](https://github.com/danielvergilio/TheSims3Online). This document records what is published, what stays local, and what a clean clone can reproduce. The maintainer chose to publish without a code license for now.
+Initial screening was performed on 27 November 2026. [TheSims3Online](https://github.com/diliotech/TheSims3Online) is now published under `diliotech`. This document records what is published, what stays local, and what a clean clone can reproduce. The maintainer chose to publish without a code license for now.
 
 ## Inventory and exclusion decision
 
@@ -31,7 +31,7 @@ Do not delete `artifacts/` indiscriminately: research reports refer to specific 
 3. **Historical code:** The highest risk old installers and mutators were excluded from the first Git. Other diagnostics from previous versions still have fixed local paths; are in scope of source/research, but should not be advertised as current installation. Later review can archive them in a `legacy/` folder with its own instructions; this will require correcting references and was not done in this round.
 4. **Text privacy:** The initial review removed absolute local links and excluded scripts containing fixed local PIDs/paths. Continue checking new text for personal paths, secrets, and game-derived content; `.gitignore` cannot protect committed text.
 5. **Network Security:** Loopback remains the default. Direct event/chat TCP has no TLS; the experimental [direct-link bridge](DIRECT-LINK-TEST.md) carries these channels over WSS and has passed specific two-process tests on one PC. The invitation does not make valid-looking game commands or player-supplied `.package` content safe. Publishing code does not deploy a VPS, a room-code service, or a public server for untrusted players.
-6. **First screen:** [README.md](../README.md) starts with the supplied icon and actual screenshots of the English launcher, two game windows with both Sims, and chat. It also contains a ready-to-copy AI prompt and the verified clone URL `https://github.com/danielvergilio/TheSims3Online.git`.
+6. **First screen:** [README.md](../README.md) starts with the supplied icon and actual screenshots of the English launcher, two game windows with both Sims, and chat. It also contains a ready-to-copy AI prompt and the verified clone URL `https://github.com/diliotech/TheSims3Online.git`.
 
 ## Check before each push
 ```powershell
