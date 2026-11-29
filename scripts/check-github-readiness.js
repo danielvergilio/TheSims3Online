@@ -68,7 +68,8 @@ if (candidates.includes(approvedObserver)) {
   const crypto = require('node:crypto');
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'release/interaction-observer-manifest.json'), 'utf8'));
   for (const [file, expected] of [[manifest.file, manifest.sha256], [manifest.source, manifest.sourceSha256]]) {
-    const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex');
+    const bytes = file === manifest.source ? fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n') : fs.readFileSync(path.join(root, file));
+    const actual = crypto.createHash('sha256').update(bytes).digest('hex');
     if (actual !== expected) problems.push(`${file}: observer manifest hash mismatch`);
   }
   if (fs.statSync(path.join(root, manifest.file)).size !== manifest.bytes) problems.push(`${manifest.file}: observer size mismatch`);

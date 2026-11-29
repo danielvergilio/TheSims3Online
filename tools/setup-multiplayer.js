@@ -9,6 +9,7 @@ const {verify: verifyBaseline} = require('../scripts/check-public-baseline');
 
 const root = path.resolve(__dirname, '..');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const sourceHash = file => crypto.createHash('sha256').update(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 function optionsFrom(args) {
   const options = {prepareOnly: false};
@@ -65,7 +66,7 @@ function stageRelease() {
   if (targets.size !== 3 || [...targets.keys()].some(file => !native.files.some(item => item.file === file)))
     throw Error('Native release manifest is incomplete.');
   const observer = JSON.parse(fs.readFileSync(path.join(root, 'release/interaction-observer-manifest.json'), 'utf8'));
-  if (observer.api !== 3 || hash(path.join(root, observer.source)) !== observer.sourceSha256 ||
+  if (observer.api !== 3 || sourceHash(path.join(root, observer.source)) !== observer.sourceSha256 ||
       hash(path.join(root, observer.file)) !== observer.sha256 || fs.statSync(path.join(root, observer.file)).size !== observer.bytes)
     throw Error('Prebuilt interaction observer manifest mismatch.');
   stageFile(observer.file, 'artifacts/s3mm-interaction-observer/TS3MP.S3MMInteractionObserver.dll', observer.sha256, observer.bytes);

@@ -1,1 +1,2 @@
 artifacts/baselines/** -text
+probe/S3MMInteractionObserver.cs text eol=lf

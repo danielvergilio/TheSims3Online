@@ -33,7 +33,8 @@ function inputs() {
   } else {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'release/interaction-observer-manifest.json'), 'utf8'));
     observer = path.join(root, manifest.file);
-    if (manifest.api !== 3 || digest(path.join(root, manifest.source)) !== manifest.sourceSha256 ||
+    const sourceSha256 = sha256(fs.readFileSync(path.join(root, manifest.source), 'utf8').replace(/\r\n/g, '\n'));
+    if (manifest.api !== 3 || sourceSha256 !== manifest.sourceSha256 ||
         fs.statSync(observer).size !== manifest.bytes) throw Error('Prebuilt S3MM observer manifest does not match source.');
     observerSha256 = manifest.sha256;
     observerCommit = manifest.upstreamCommit;
