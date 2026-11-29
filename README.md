@@ -7,11 +7,19 @@
 
 <p align="center"><img src="assets/launcher/icon.png" alt="TheSims3Online icon" width="180"></p>
 
-<p align="center"><img src="assets/screenshots/launcher-en.jpg" alt="TheSims3Online launcher in English" width="800"></p>
+## Gallery
 
-<p align="center"><img src="assets/screenshots/game-player-one.jpg" alt="Player one with both Sims in the shared world" width="49%"> <img src="assets/screenshots/game-player-two.jpg" alt="Player two with both Sims in the shared world" width="49%"></p>
-
-<p align="center"><img src="assets/screenshots/game-chat.jpg" alt="In-game chat between two local players" width="520"></p>
+<table>
+  <tr><th colspan="2">Launcher in English</th></tr>
+  <tr><td colspan="2" align="center"><a href="assets/screenshots/launcher-en.jpg"><img src="assets/screenshots/launcher-en.jpg" alt="TheSims3Online launcher in English" width="760"></a></td></tr>
+  <tr><th>Player one</th><th>Player two</th></tr>
+  <tr>
+    <td align="center"><a href="assets/screenshots/game-player-one.jpg"><img src="assets/screenshots/game-player-one.jpg" alt="Player one with both Sims in the shared world" width="380"></a></td>
+    <td align="center"><a href="assets/screenshots/game-player-two.jpg"><img src="assets/screenshots/game-player-two.jpg" alt="Player two with both Sims in the shared world" width="380"></a></td>
+  </tr>
+  <tr><th colspan="2">In-game chat</th></tr>
+  <tr><td colspan="2" align="center"><a href="assets/screenshots/game-chat.jpg"><img src="assets/screenshots/game-chat.jpg" alt="In-game chat between two local players" width="500"></a></td></tr>
+</table>
 
 ## Give this to your coding AI
 
