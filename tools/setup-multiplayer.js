@@ -1,11 +1,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {assertSupportedGameVersion} = require('./game-version-policy');
 const {prepare: prepareS3mm} = require('./prepare-s3mm-experiment');
 const {prepareLoader} = require('./prepare-asi-loader');
 const {computeCompatibility} = require('./network-client');
 const {verify: verifyBaseline} = require('../scripts/check-public-baseline');
+const {preflight} = require('./setup-preflight');
+const {assertGamesClosed} = require('./network-launcher');
 
 const root = path.resolve(__dirname, '..');
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
@@ -72,11 +73,10 @@ function stageRelease() {
   stageFile(observer.file, 'artifacts/s3mm-interaction-observer/TS3MP.S3MMInteractionObserver.dll', observer.sha256, observer.bytes);
 }
 
-function writeConfig(options, game) {
+function proposedConfig(options, game) {
   const file = path.join(root, 'multiplayer.config.json');
-  const existed = fs.existsSync(file);
-  const original = existed ? fs.readFileSync(file, 'utf8') : null;
-  const config = original ? JSON.parse(original) : JSON.parse(fs.readFileSync(path.join(root, 'multiplayer.config.example.json'), 'utf8'));
+  const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) :
+    JSON.parse(fs.readFileSync(path.join(root, 'multiplayer.config.example.json'), 'utf8'));
   config.gameExecutable = game;
   config.server ||= {};
   config.server.worldDirectory ||= 'artifacts/baselines/Sunset Valley.sims3';
@@ -84,6 +84,14 @@ function writeConfig(options, game) {
   if (options.room) config.room = options.room;
   if (options.playerName) config.playerName = options.playerName;
   if (options.bind) config.server.bind = options.bind;
+  return config;
+}
+
+function writeConfig(options, game) {
+  const file = path.join(root, 'multiplayer.config.json');
+  const existed = fs.existsSync(file);
+  const original = existed ? fs.readFileSync(file, 'utf8') : null;
+  const config = proposedConfig(options, game);
   const next = JSON.stringify(config, null, 2) + '\n';
   if (original === next) return config;
   if (existed) {
@@ -103,11 +111,13 @@ async function run(options = optionsFrom(process.argv.slice(2))) {
   const configFile = path.join(root, 'multiplayer.config.json');
   const existing = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, 'utf8')) : null;
   const game = findGame(options, existing);
-  assertSupportedGameVersion(game);
+  assertGamesClosed();
+  preflight(game, proposedConfig(options, game));
   const baseline = verifyBaseline();
   stageRelease();
-  const config = writeConfig(options, game);
   await prepareS3mm({fetchRelease: true});
+  await prepareLoader(game, {install: false});
+  const config = writeConfig(options, game);
   const loader = await prepareLoader(game, {install: !options.prepareOnly});
   if (!options.prepareOnly) await require('./install-prepared-client').run();
   const compatibility = await computeCompatibility(config);
@@ -122,4 +132,4 @@ async function run(options = optionsFrom(process.argv.slice(2))) {
 }
 
 if (require.main === module) run().catch(error => {console.error(error.message); process.exitCode = 1;});
-module.exports = {run, optionsFrom, findGame, stageRelease, writeConfig};
+module.exports = {run, optionsFrom, findGame, stageRelease, proposedConfig, writeConfig};
