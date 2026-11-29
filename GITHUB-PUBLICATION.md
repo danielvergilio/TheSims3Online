@@ -40,4 +40,4 @@ git diff --check
 git diff
 node .\scripts\check-github-readiness.js
 ```
-Check any large file or binary listed individually. Review text files for tokens, personal paths, and game-derived content; do not publish complete logs. Run the setup from a clean clone to check that it does not depend on pre-existing `artifacts/`. A real game test on another machine remains necessary to validate runtime behavior. Before adding new files, check the exact list of candidates.
+Check any large file or binary listed individually. Review text files for tokens, personal paths, and game-derived content; do not publish complete logs. The setup has passed a clean-clone `--prepare-only` run with the supported local game installation, including pinned S3MM download, first-party staging and two-cache baseline transfer. A real game test on another machine remains necessary to validate runtime behavior. Before adding new files, check the exact list of candidates.

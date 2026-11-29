@@ -92,7 +92,7 @@ Copy-Item .\release\TS3ChatOverlay.asi .\artifacts\native\TS3ChatOverlay-real.as
 Copy-Item .\release\TS3WindowLayout.exe .\artifacts\native\TS3WindowLayout.exe
 ```
 
-The official launcher later installs `TS3RingBridge.asi` and `TS3ChatOverlay.asi` in the selected game's `Game\Bin`, beside `TS3W.exe`. It does not install the mod package there: that goes into each clean temporary Documents profile. An external ASI loader must already be available in `Game\Bin`; this repository does not distribute one. The overlay writes `Game\Bin\TS3ChatOverlay.log`. Keep the game closed during native installation.
+The official launcher later installs `TS3RingBridge.asi` and `TS3ChatOverlay.asi` in the selected game's `Game\Bin`, beside `TS3W.exe`. It does not install the mod package there: that goes into each clean temporary Documents profile. The first-time setup command downloads and verifies the pinned ASI loader when it is absent; this repository does not distribute one. The overlay writes `Game\Bin\TS3ChatOverlay.log`. Keep the game closed during native installation.
 
 To rebuild the native components from source, use the steps below. Rebuilt hashes may differ from the release manifest; the launcher compares local `artifacts/native` against the installed copies.
 
@@ -109,7 +109,7 @@ cmake -S .\native\chat_overlay -B .\artifacts\native\chat-overlay-build -A Win32
 cmake --build .\artifacts\native\chat-overlay-build --config Release
 Copy-Item .\artifacts\native\chat-overlay-build\Release\TS3ChatOverlay.asi .\artifacts\native\TS3ChatOverlay-real.asi
 ```
-The S3MM interaction hook is also required for the current session. This upstream component is separate from the first-party bridge and chat overlay; its `Sims3MonoModder.asi` is installed in `Game\Bin`, and the observer is installed in the S3MM Mods folder. Use the pinned upstream `1.3.0-beta` release, generate IL from the **same local EA DLL**, and build the observer. Set `TS3_INVENTORY_ILDASM` to your `ildasm.exe` path if it is not in `PATH`:
+The S3MM interaction hook is also required for the current session. This upstream component is separate from the first-party bridge and chat overlay; its `Sims3MonoModder.asi` is installed in `Game\Bin`, and the observer is installed in the S3MM Mods folder. The first-time setup command downloads the pinned upstream `1.3.0-beta` release and uses the included first-party observer. To **rebuild the observer from source**, generate IL from the **same local EA DLL** and set `TS3_INVENTORY_ILDASM` to your `ildasm.exe` path if it is not in `PATH`:
 ```powershell
 node .\tools\prepare-s3mm-experiment.js --fetch-release
 node .\scripts\managed-flow-inspect.js dump artifacts\references\Sims3GameplaySystems.dll all

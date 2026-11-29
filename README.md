@@ -1,23 +1,23 @@
 # TheSims3Online
 
-An experimental multiplayer project for The Sims 3. Players run independent game clients on Windows PCs and connect to a shared server. The server distributes the starting save, identifies players, and coordinates their actions. It can run on a player's PC or on a separate machine. The current room supports two players.
-
 ## Give this to your coding AI
 
 Copy this message to your coding agent:
 
 ```text
-I want to contribute to TheSims3Online. Work on Windows with PowerShell.
-
 git clone https://github.com/danielvergilio/TheSims3Online.git
 Set-Location .\TheSims3Online
 
-Read AGENTS.md, AI-CONTRIBUTOR-GUIDE.md, SETUP-AND-BUILD.md, and BASELINE-SAVE.md first. Check git status --short and preserve my existing changes. The prepared Sunset Valley save is already in this clone. Locate my game installation; ask me for its path only if you cannot find it. Inventory the exact game edition before changing anything. If Node.js is missing, help me install a version with built-in fetch and AbortSignal.timeout from its official source.
+I want to contribute to TheSims3Online. Work on Windows with PowerShell.
+
+Read AGENTS.md, AI-CONTRIBUTOR-GUIDE.md, SETUP-AND-BUILD.md, and BASELINE-SAVE.md first. Check git status --short and preserve my existing changes. The prepared Sunset Valley save is already in this clone. Locate my game installation; ask me for its path only if you cannot find it. Inventory the exact game edition before changing anything. If Git or Node.js is missing, help me install it from its official source; Node.js must provide built-in fetch and AbortSignal.timeout.
 
 If my edition is supported, run node .\tools\setup-multiplayer.js --game "<the verified TS3W.exe path>". Use --server-url for a server on another PC, and configure its bind address on the server machine. This setup must verify the included save and release hashes, stage the mod package and first-party binaries, obtain the pinned ASI loader and S3MM release, install and verify the native components, and produce the server compatibility record. I authorize installing those verified components into my game installation after version and paths are confirmed. Do not launch the game until I ask for a real-game test; the mod package is placed in a disposable profile at launch.
 
 If my edition is unsupported, a prerequisite is missing, or an existing file conflicts, stop at that specific blocker and tell me what is needed. Do not bypass compatibility checks, overwrite an unknown loader, or modify my original save. Report what you actually prepared and verified, then identify the next technical task.
 ```
+
+An experimental multiplayer project for The Sims 3. Players run independent game clients on Windows PCs and connect to a shared server. The server distributes the starting save, identifies players, and coordinates their actions. It can run on a player's PC or on a separate machine. The current room supports two players.
 
 ## What happens when you join a session
 
