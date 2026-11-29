@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const {applyPolicyText, validatePolicyText} = require('./session-policy');
 
 const RESOURCE_CONFIG = 'Priority 500\r\nPackedFile Packages/TS3MultiplayerObservation.package\r\n';
+const MUSIC_PACKAGE_NAME = 'TS3MultiplayerLoadingMusic.package';
 const MARKER = '.ts3mp-profile.json';
 
 function contains(parent, child) {
@@ -36,13 +37,17 @@ function noTreeLinks(directory) {
 }
 
 function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__dirname, '../artifacts/TS3MultiplayerObservation-v35.package'),
-  runtimeRoot = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TS3Multiplayer/runtime')} = {}) {
+  musicSource = null, runtimeRoot = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TS3Multiplayer/runtime')} = {}) {
   sourceDocuments = path.resolve(sourceDocuments); runtimeRoot = path.resolve(runtimeRoot); packageSource = path.resolve(packageSource);
+  if (musicSource) musicSource = path.resolve(musicSource);
   if (runtimeRoot === path.parse(runtimeRoot).root || contains(sourceDocuments, runtimeRoot))
     throw Error('O diretorio temporario deve ficar separado dos documentos pessoais.');
   noLinks(runtimeRoot); regularFile(packageSource, 64 * 1024 * 1024);
   if (fs.statSync(packageSource).size === 0) throw Error('Pacote multiplayer vazio.');
   const packageHash = crypto.createHash('sha256').update(fs.readFileSync(packageSource)).digest('hex');
+  if (musicSource) regularFile(musicSource, 64 * 1024 * 1024);
+  const musicHash = musicSource ? crypto.createHash('sha256').update(fs.readFileSync(musicSource)).digest('hex') : null;
+  const resourceConfig = RESOURCE_CONFIG + (musicSource ? `PackedFile Packages/${MUSIC_PACKAGE_NAME}\r\n` : '');
   const sourceOptions = path.join(sourceDocuments, 'Electronic Arts/The Sims 3/Options.ini');
   noLinks(sourceOptions);
   let options = '[Options]\r\n';
@@ -69,7 +74,7 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     const expectedEntries = [
       [gameDirectory, ['Library', 'Mods', 'Options.ini', 'Saves']],
       [path.join(gameDirectory, 'Mods'), ['Packages', 'Resource.cfg']],
-      [path.join(gameDirectory, 'Mods/Packages'), ['TS3MultiplayerObservation.package']]
+      [path.join(gameDirectory, 'Mods/Packages'), ['TS3MultiplayerObservation.package', ...(musicSource ? [MUSIC_PACKAGE_NAME] : [])]]
     ];
     for (const [folder, expected] of expectedEntries) {
       if (!fs.lstatSync(folder).isDirectory()) throw Error(`Diretorio do perfil invalido: ${folder}`);
@@ -84,11 +89,16 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     validatePolicyText(fs.readFileSync(runtimeOptions, 'utf8'));
     const resource = path.join(gameDirectory, 'Mods/Resource.cfg');
     regularFile(resource, 1024);
-    if (fs.readFileSync(resource, 'utf8') !== RESOURCE_CONFIG) throw Error('Resource.cfg do perfil temporario alterado.');
+    if (fs.readFileSync(resource, 'utf8') !== resourceConfig) throw Error('Resource.cfg do perfil temporario alterado.');
     for (const filename of [packageSource, path.join(gameDirectory, 'Mods/Packages/TS3MultiplayerObservation.package')]) {
       regularFile(filename, 64 * 1024 * 1024);
       if (crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex') !== packageHash)
         throw Error('Pacote multiplayer do perfil temporario alterado.');
+    }
+    if (musicSource) for (const filename of [musicSource, path.join(gameDirectory, 'Mods/Packages', MUSIC_PACKAGE_NAME)]) {
+      regularFile(filename, 64 * 1024 * 1024);
+      if (crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex') !== musicHash)
+        throw Error('Pacote de musica do perfil temporario alterado.');
     }
     return true;
   }
@@ -105,8 +115,9 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     fs.writeFileSync(marker, JSON.stringify({version: 1, id, sourceDocuments}) + '\n', {flag: 'wx'});
     for (const subdirectory of ['Saves', 'Library', 'Mods/Packages']) fs.mkdirSync(path.join(gameDirectory, subdirectory), {recursive: true});
     fs.writeFileSync(path.join(gameDirectory, 'Options.ini'), options, {flag: 'wx'});
-    fs.writeFileSync(path.join(gameDirectory, 'Mods/Resource.cfg'), RESOURCE_CONFIG, {flag: 'wx'});
+    fs.writeFileSync(path.join(gameDirectory, 'Mods/Resource.cfg'), resourceConfig, {flag: 'wx'});
     fs.copyFileSync(packageSource, path.join(gameDirectory, 'Mods/Packages/TS3MultiplayerObservation.package'), fs.constants.COPYFILE_EXCL);
+    if (musicSource) fs.copyFileSync(musicSource, path.join(gameDirectory, 'Mods/Packages', MUSIC_PACKAGE_NAME), fs.constants.COPYFILE_EXCL);
   } catch (error) {
     try {dispose();} catch { /* Preserve a folder whose ownership cannot be verified. */ }
     throw error;

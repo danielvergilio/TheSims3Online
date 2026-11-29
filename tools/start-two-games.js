@@ -19,7 +19,9 @@ async function run(options = {}) {
   const clients = [], games = [], players = [], profiles = [];
   try {
     for (let index = 0; index < documentsRoots.length; index++) {
-      const profile = createRuntimeProfile(documentsRoots[index]); profiles.push(profile);
+      const profile = createRuntimeProfile(documentsRoots[index], {
+        musicSource: config.loadingMusicPackage ? path.resolve(root, config.loadingMusicPackage) : null,
+      }); profiles.push(profile);
       await assertRuntimeInstalled(config, [profile.documents]);
       clients.push(await prepareNetworkClient(config, {
         documents: profile.documents, identityDocuments: documentsRoots[index], name: `Jogador ${index + 1}`, newSession: process.argv.includes('--new-session') || !!options.newSession,

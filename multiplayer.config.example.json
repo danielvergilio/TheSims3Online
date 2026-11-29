@@ -5,6 +5,7 @@
   "gameExecutable": "C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3W.exe",
   "documents": null,
   "contentFiles": [],
+  "loadingMusicPackage": null,
   "server": {
     "bind": "127.0.0.1",
     "httpPort": 47649,

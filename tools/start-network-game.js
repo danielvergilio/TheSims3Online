@@ -1,4 +1,4 @@
-const {loadConfig, prepareNetworkClient} = require('./network-client');
+const {root, loadConfig, prepareNetworkClient} = require('./network-client');
 const {applyPendingPackage, assertRuntimeInstalled, ensureNetworkServer, launchClient, releaseClients, finishRuntimeProfile} = require('./network-launcher');
 const {createRuntimeProfile} = require('./runtime-profile');
 const {assertProfileAvailable} = require('./network-recovery-client');
@@ -13,7 +13,9 @@ async function run() {
   applyPendingPackage(config, []);
   await assertRuntimeInstalled(config, []);
   await ensureNetworkServer(config);
-  const clients = [], runtimeProfile = createRuntimeProfile(identityDocuments);
+  const clients = [], runtimeProfile = createRuntimeProfile(identityDocuments, {
+    musicSource: config.loadingMusicPackage ? path.resolve(root, config.loadingMusicPackage) : null,
+  });
   let cleanup;
   try {
     await assertRuntimeInstalled(config, [runtimeProfile.documents]);

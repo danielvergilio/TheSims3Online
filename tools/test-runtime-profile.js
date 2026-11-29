@@ -9,6 +9,7 @@ const {validatePolicyText, parseOptions} = require('./session-policy');
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'ts3-runtime-profile-test-'));
 const source = path.join(directory, 'personal/Documents'), game = path.join(source, 'Electronic Arts/The Sims 3');
 const runtimeRoot = path.join(directory, 'runtime'), packageSource = path.join(directory, 'trusted/Multiplayer.package');
+const musicSource = path.join(directory, 'trusted/Music.package');
 let checks = 0;
 const check = (value, message) => {assert.ok(value, message); ++checks;};
 const throws = (fn, pattern) => {assert.throws(fn, pattern); ++checks;};
@@ -24,16 +25,25 @@ function snapshot(root) {
   }
   walk(root); return files;
 }
-let first, second, fallback;
+let first, second, fallback, withMusic;
 try {
   write(path.join(game, 'Options.ini'), '[Options]\r\nresolution = 1600 900 0\r\nmusicvolume = 42\r\nenableaging = 1\r\n');
   for (const file of ['Mods/Resource.cfg', 'Mods/Packages/personal.package', 'DCCache/cc.dbc', 'DCBackup/old.package',
     'InstalledWorlds/custom.world', 'SavedSims/custom.sim', 'Collections/custom.collection', 'UserPresets.package', 'scriptCache.package', 'Saves/Personal.sims3/Meta.data'])
     write(path.join(game, file), 'personal sentinel ' + file);
   write(packageSource, 'trusted multiplayer fixture');
+  write(musicSource, 'trusted music fixture');
   const before = snapshot(source);
   first = createRuntimeProfile(source, {runtimeRoot, packageSource});
   second = createRuntimeProfile(source, {runtimeRoot, packageSource});
+  withMusic = createRuntimeProfile(source, {runtimeRoot, packageSource, musicSource});
+  check(withMusic.verify(), 'optional loading music is accepted in the clean profile');
+  check(fs.readFileSync(path.join(withMusic.gameDirectory, 'Mods/Resource.cfg'), 'utf8').includes('PackedFile Packages/TS3MultiplayerLoadingMusic.package'), 'resource search includes the optional music package');
+  const runtimeMusic = path.join(withMusic.gameDirectory, 'Mods/Packages/TS3MultiplayerLoadingMusic.package');
+  fs.writeFileSync(runtimeMusic, 'modified music package');
+  throws(() => withMusic.verify(), /Pacote de musica/);
+  fs.copyFileSync(musicSource, runtimeMusic);
+  check(withMusic.verify(), 'restored music package passes hash verification');
   check(first.directory !== second.directory && first.documents !== second.documents, 'each initialization has a distinct clean profile');
   check(first.sourceDocuments === source && first.documents === path.join(first.directory, 'Documents'), 'runtime exposes source identity separately from temporary documents');
   const options = fs.readFileSync(path.join(first.gameDirectory, 'Options.ini'), 'utf8');
@@ -98,7 +108,7 @@ try {
   check(fs.readdirSync(runtimeRoot).length === count, 'invalid preferences do not leave a partially created runtime');
   console.log(`Runtime profile: ${checks} checks passed; clean content, preferences/policy, independent profiles, source preservation and guarded cleanup.`);
 } finally {
-  for (const profile of [first, second, fallback]) if (profile) profile.dispose();
+  for (const profile of [first, second, fallback, withMusic]) if (profile) profile.dispose();
   const resolved = path.resolve(directory);
   if (path.dirname(resolved) !== path.resolve(os.tmpdir()) || !path.basename(resolved).startsWith('ts3-runtime-profile-test-')) throw Error('Unsafe fixture cleanup.');
   fs.rmSync(resolved, {recursive: true, force: true});

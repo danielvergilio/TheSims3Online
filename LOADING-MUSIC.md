@@ -17,6 +17,24 @@ The local base-game `GameData/Shared/Packages/FullBuild1.package` has these reso
 
 The `music_load` definition contains the loading audio Instance ID at byte offset 73; the theme definition contains its audio Instance ID at offset 61. Both refer to a shared parent `AUDTUN` `8070223D-001407EC-256AE5702699875E`. Run `node .\scripts\run-loading-audio-inventory.js "C:\path\to\The Sims 3"` to repeat the read-only inventory with your own installation. The tool needs s3pe/s3pi and the Windows .NET Framework C# compiler. Set `TS3_S3PE_DIR` if s3pe is installed elsewhere. Other game editions must be inventoried independently.
 
+## Built replacement and local installation
+
+The project now has an optional loading-music package builder. Its four resources replace the base game's loading and theme audio at the matching IDs above. The normal launcher copies this package into each clean temporary Documents profile when `loadingMusicPackage` is set in `multiplayer.config.json`, adds its exact name to `Resource.cfg`, and verifies its SHA-256 before launch. All connected players must use the same package bytes; the package hash is included in session compatibility. The package is not required for the default clone.
+
+For the maintainer's local test, `Sunsoaked Loop.mp3` is assigned to world loading (`music_load`) and `Suburban Afternoon.mp3` to the initial theme (`music_theme`). The original downloads remain untouched. The encoded package is `artifacts/loading-music/TS3MultiplayerLoadingMusic.package`, SHA-256 `657fd984d7fb57945eecea6dbd242e27ce55c82b42a8e6fcc2edcc25149384fd`. Both encoded streams round-tripped through EALayer3 into 44.1 kHz stereo MP3 with the expected durations. On 29 November 2026, the supported Steam game loaded the server's world with this package in its verified temporary profile, reached Live mode, and the maintainer confirmed that the replacement music worked in game. This is a single-client runtime test; other game editions and every possible audio transition remain untested.
+
+On Windows, install FFmpeg and s3pe/s3pi, then run from the repository root:
+
+```powershell
+node .\scripts\download-ealayer3.js
+node .\scripts\encode-loading-music.js "C:\path\to\loading.mp3" "C:\path\to\theme.mp3"
+node .\scripts\configure-loading-music.js .\artifacts\loading-music\TS3MultiplayerLoadingMusic.package
+```
+
+The downloader pins the original EALayer3 0.6.2 archive and encoder hashes. The builder verifies that encoder, normalizes each source to 44.1 kHz stereo MPEG-1 Layer III with FFmpeg, creates SNS/SNR pairs, then builds the four-resource package with s3pi and the .NET Framework compiler. It refuses to overwrite an existing package: move your previous generated package out of `artifacts/loading-music` before deliberately rebuilding. `TS3_S3PE_DIR` can point to a non-default s3pe installation. Start the server and clients normally after configuring the same package on every client and generating a matching server compatibility manifest. For a dedicated server, pass a compatibility file generated from a client with the same package; see `NETWORK-AND-SERVER.md`.
+
+The source MP3s, intermediate audio, and generated package remain under ignored `artifacts/`. Contributors should supply music they have rights to use; the repository does not distribute the maintainer's downloaded tracks. A music package changes the compatibility fingerprint, so an already active room should be restarted as a new session.
+
 ## Practical replacement path
 
 Create a separate default-replacement `.package` containing **your own encoded** `.sns` and `.snr` under the exact loading TGI pair above. Use the theme pair as well if the initial theme should change. Keep the original `AUDTUN` definitions for the first experiment: their links already point to those IDs. Do not modify or redistribute `FullBuild1.package`. A replacement package can be removed without changing the game installation.
@@ -27,6 +45,4 @@ Replacing the existing loading sample gives one selected track at a time. Multip
 
 ## Integrating with this project
 
-The launcher creates a clean temporary Documents profile. `tools/runtime-profile.js` currently writes a `Resource.cfg` that loads only `TS3MultiplayerObservation.package`, verifies that this is the only file in `Mods/Packages`, and rejects unexpected content. Thus a personal Mods folder or an external loading-music mod is **not** imported into a multiplayer session. To ship an approved music package, extend the temporary profile's explicit package list, hash verification, and `Resource.cfg` together. Include that package hash in `tools/network-client.js` compatibility so different players cannot silently use different assets. Keep the server's initial save unchanged; music is a client asset, not save content. Validate both the initial launch and `-worldFile` world loading, because the latter skips save selection but does not eliminate loading.
-
-No custom track was supplied for this investigation. No music package was built or loaded in the game, and these static/package findings do not establish which track is audible at every startup stage.
+The launcher creates a clean temporary Documents profile. Personal Mods and external loading-music mods are **not** imported into a multiplayer session. The configured package is explicitly allowlisted and hash-checked. Keep the server's initial save unchanged; music is a client asset, not save content. Validate both the initial theme and `-worldFile` world loading, because the latter skips save selection but does not eliminate loading.
