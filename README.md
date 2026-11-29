@@ -97,4 +97,6 @@ Follow [setup and build](SETUP-AND-BUILD.md) to prepare game DLLs from your inst
 
 [Loading music](LOADING-MUSIC.md) identifies the base-game audio resources and explains how to build and install an optional replacement package. The maintainer's downloaded tracks and generated audio package stay local and are not included in Git.
 
+[Loading-screen text](LOADING-TEXT.md) identifies the caption and localization resources for a future custom text package.
+
 Do not upload additional saves, game DLLs or extracted IL, third-party packages, full user logs, or credentials in issues or pull requests. The [release directory](release/README.md) contains the first-party binaries; the included save and newly staged build combination still need a real-game multiplayer test. **The maintainer has chosen not to add a code license yet.** Ask the maintainer before reuse or redistribution beyond the platform's terms; see [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
