@@ -32,6 +32,7 @@ Do not delete `artifacts/` indiscriminately: research reports refer to specific 
 4. **Text privacy:** The initial review removed absolute local links and excluded scripts containing fixed local PIDs/paths. Continue checking new text for personal paths, secrets, and game-derived content; `.gitignore` cannot protect committed text.
 5. **Network Security:** Loopback remains the default. Direct event/chat TCP has no TLS; the experimental [direct-link bridge](DIRECT-LINK-TEST.md) carries these channels over WSS and has passed specific two-process tests on one PC. The invitation does not make valid-looking game commands or player-supplied `.package` content safe. Publishing code does not deploy a VPS, a room-code service, or a public server for untrusted players.
 6. **First screen:** [README.md](../README.md) starts with the supplied icon and actual screenshots of the English launcher, two game windows with both Sims, and chat. It also contains a ready-to-copy AI prompt and the verified clone URL `https://github.com/diliotech/TheSims3Online.git`.
+7. **Social preview:** the repository's GitHub social preview uses [a 1280×640 image](../assets/github-social-preview.png) of the launcher icon on a dark background. Recreate the upload file from `assets/launcher/icon.png` with `node .\scripts\create-github-social-preview.js` and FFmpeg when the output does not already exist.
 
 ## Check before each push
 ```powershell
