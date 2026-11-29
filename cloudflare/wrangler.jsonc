@@ -1,0 +1,9 @@
+{
+  "name": "thesims3online-rooms",
+  "main": "room-directory.mjs",
+  "compatibility_date": "2026-11-29",
+  "durable_objects": {
+    "bindings": [{"name": "ROOM_DIRECTORY", "class_name": "RoomDirectory"}]
+  },
+  "migrations": [{"tag": "v1", "new_sqlite_classes": ["RoomDirectory"]}]
+}

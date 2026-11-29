@@ -3,6 +3,8 @@ Permanent rule: act quickly, avoid overengineering, reuse what exists and valida
 
 # Synchronization and world without NPCs — v33
 
+Historical v33 record. Its shared-folder transport and `/6` relay are not the current architecture. For the active `/2` server and `/10` relay, use [NETWORK-AND-SERVER.md](NETWORK-AND-SERVER.md) and [SYNCHRONIZATION-AND-RECOVERY.md](SYNCHRONIZATION-AND-RECOVERY.md).
+
 v33 maintains a central relay and receives actions from any registered player, distributing each command to other connected players. The game host remains unique; connecting first does not give exclusivity to send actions. Each player controls their own Sim, in an individual household, and remote selection does not switch the active household from another window. Everyone arrives on the same lot, maintaining families and individual residences. The current launcher opens two local players; relay tests exercise three clients.
 
 ## In-game commands and application

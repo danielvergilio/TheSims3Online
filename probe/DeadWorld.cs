@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Core;
 using Sims3.Gameplay.PetSystems;
 using Sims3.Gameplay.Roles;
 using Sims3.Gameplay.Services;
@@ -12,6 +13,7 @@ using Sims3.Gameplay.ActorSystems;
 using Sims3.Gameplay.Objects.Vehicles;
 using Sims3.Gameplay.Utilities;
 using Sims3.SimIFace;
+using Sims3.UI;
 
 namespace TS3MultiplayerObservation
 {
@@ -42,6 +44,31 @@ namespace TS3MultiplayerObservation
         private static int sDeadWorldDescriptionsRemoved;
         private static int sDeadWorldActorsRemoved;
         private static int sDeadWorldHouseholdsRemoved;
+        private static bool sBaselinePreparationMode;
+        private static bool sBaselinePreparationReady;
+
+        private static unsafe void StartBaselinePreparation()
+        {
+            sBaselinePreparationMode = false;
+            sBaselinePreparationReady = false;
+            if (!PlayerConfigurationReady || *(uint*)(sBufferPtr + 12292) != 2) return;
+            uint products = (uint)GameUtils.GetProductFlags();
+            if (products != (uint)ProductVersion.BaseGame)
+            {
+                Log("baseline preparation refused nativeProductFlags=" + products);
+                StyledNotification.Show(new StyledNotification.Format("Preparacao recusada: expansoes ativas. Nao salve este mundo como base multiplayer.", StyledNotification.NotificationStyle.kGameMessageNegative));
+                return;
+            }
+            sBaselinePreparationMode = true;
+            Log("baseline preparation ready nativeProductFlags=" + products + "; select a temporary household in Live mode");
+            StyledNotification.Show(new StyledNotification.Format("Jogo base confirmado. Entre com uma familia provisoria; a limpeza sera automatica.", StyledNotification.NotificationStyle.kGameMessagePositive));
+        }
+
+        private static void StopBaselinePreparation()
+        {
+            sBaselinePreparationMode = false;
+            sBaselinePreparationReady = false;
+        }
 
         private static bool DeadWorldSweepPending
         { get { return sDeadWorldCycleActive || sDeadWorldHasRemainders ||
@@ -69,6 +96,13 @@ namespace TS3MultiplayerObservation
 
         private static bool DeadWorldCanSweep()
         {
+            if (sBaselinePreparationMode)
+            {
+                Sim selected = PlumbBob.SelectedActor;
+                return GameStates.IsLiveState && selected != null && !selected.HasBeenDestroyed &&
+                    selected.SimDescription != null && selected.SimDescription.IsValidDescription &&
+                    selected.SimDescription.Household != null;
+            }
             if (MultiplayerSessionFailed || !PlayerModeEnabled || !sPlayerSelected || sPlayerTaskQueued) return false;
             SimDescription own;
             return sPlayerSims.TryGetValue(sPlayerSlot, out own) && own != null && own.IsValidDescription &&
@@ -86,6 +120,12 @@ namespace TS3MultiplayerObservation
         private static bool DeadWorldKeepDescription(SimDescription description)
         {
             if (description == null) return false;
+            if (sBaselinePreparationMode)
+            {
+                Sim selected = PlumbBob.SelectedActor;
+                return selected != null && selected.SimDescription != null &&
+                    description.Household == selected.SimDescription.Household;
+            }
             foreach (SimDescription player in sPlayerSims.Values)
                 if (description == player) return true;
             // No adoption, baby, pet or NPC added to a player's household inherits
@@ -97,6 +137,11 @@ namespace TS3MultiplayerObservation
         private static bool DeadWorldKeepHousehold(Household household)
         {
             if (household == null) return false;
+            if (sBaselinePreparationMode)
+            {
+                Sim selected = PlumbBob.SelectedActor;
+                return selected != null && selected.SimDescription != null && selected.SimDescription.Household == household;
+            }
             if (DeadWorldPlayerMarker(household)) return true;
             foreach (SimDescription player in sPlayerSims.Values)
                 if (player != null && player.Household == household) return true;
@@ -318,7 +363,7 @@ namespace TS3MultiplayerObservation
         private static void ApplyDeadWorldSweep()
         {
             if (!DeadWorldCanSweep()) return;
-            SimDescription owner = sPlayerSims[sPlayerSlot];
+            SimDescription owner = sBaselinePreparationMode ? PlumbBob.SelectedActor.SimDescription : sPlayerSims[sPlayerSlot];
             if (sDeadWorldOwner != owner)
             {
                 ResetDeadWorldSweep();
@@ -326,6 +371,13 @@ namespace TS3MultiplayerObservation
             }
             try
             {
+                if (sBaselinePreparationMode)
+                {
+                    foreach (SimDescription description in owner.Household.AllSimDescriptions)
+                        RemoveStartingCareer(description);
+                }
+                else foreach (SimDescription description in sPlayerSims.Values)
+                    RemoveStartingCareer(description);
                 if (!StopDeadWorldPopulation()) return;
                 if (!sDeadWorldCycleActive) BeginDeadWorldCycle();
                 int work = 0;
@@ -440,10 +492,24 @@ namespace TS3MultiplayerObservation
                 ++validDescriptions;
                 if (!DeadWorldKeepDescription(description)) ++nonPlayerDescriptions;
             }
-            foreach (SimDescription player in sPlayerSims.Values)
+            if (sBaselinePreparationMode)
+            {
+                Sim selected = PlumbBob.SelectedActor;
+                if (selected == null || selected.HasBeenDestroyed || selected.SimDescription == null ||
+                    !selected.SimDescription.IsValidDescription) ++missingPlayers;
+            }
+            else foreach (SimDescription player in sPlayerSims.Values)
                 if (player == null || !player.IsValidDescription || player.CreatedSim == null || player.CreatedSim.HasBeenDestroyed) ++missingPlayers;
+            int allowedPlayers = sBaselinePreparationMode ? playerSims : sPlayerSims.Count;
             sDeadWorldHasRemainders = sims != playerSims || families != playerFamilies + technicalFamilies ||
-                nonPlayerDescriptions != 0 || missingPlayers != 0 || playerSims > sPlayerSims.Count || sPlayerSims.Count > 2;
+                nonPlayerDescriptions != 0 || missingPlayers != 0 || playerSims > allowedPlayers ||
+                (!sBaselinePreparationMode && sPlayerSims.Count > 2);
+            if (sBaselinePreparationMode && !sDeadWorldHasRemainders && !sBaselinePreparationReady)
+            {
+                sBaselinePreparationReady = true;
+                Log("baseline preparation cleanup complete; save as a new game, then close normally");
+                StyledNotification.Show(new StyledNotification.Format("Limpeza concluida. Salve como um novo jogo e feche normalmente.", StyledNotification.NotificationStyle.kGameMessagePositive));
+            }
             if (sDeadWorldCycle == 1 || sDeadWorldDescriptionsRemoved != 0 || sDeadWorldActorsRemoved != 0 ||
                 sDeadWorldHouseholdsRemoved != 0 || sDeadWorldHasRemainders || sDeadWorldCycle % 20 == 0)
                 Log("dead-world sweep cycle=" + sDeadWorldCycle + " removedSims=" + sDeadWorldActorsRemoved +

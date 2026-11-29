@@ -4,6 +4,7 @@ using System.Text;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
 using Sims3.Gameplay.CAS;
+using Sims3.Gameplay.Careers;
 using Sims3.Gameplay.Core;
 using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
@@ -18,7 +19,7 @@ namespace TS3MultiplayerObservation
         private const uint PlayerSpawnAnnouncement = 0xffffffd0;
         private static bool sPlayerMode;
         private static bool sPlayerTaskQueued;
-        private static bool sPlayerExported;
+        private static bool sPlayerExported, sPlayerAnnouncementPublished;
         private static bool sPlayerSelected;
         private static bool sPlayerConfigAttempted;
         private static bool sPlayerLibraryCreated;
@@ -151,6 +152,7 @@ namespace TS3MultiplayerObservation
             sPlayerMode = false;
             sPlayerTaskQueued = false;
             sPlayerExported = false;
+            sPlayerAnnouncementPublished = false;
             sPlayerSelected = false;
             sPlayerConfigAttempted = false;
             sPlayerLibraryCreated = false;
@@ -231,8 +233,9 @@ namespace TS3MultiplayerObservation
             if (!CheckPlayerBootstrapDeadline()) return;
             if (!sPlayerMode || ++sPlayerPollTicks < 20) return;
             sPlayerPollTicks = 0;
-            if (sPlayerExported) PublishShared(PlayerSpawnAnnouncement, PlayerNetworkBase + (ulong)sPlayerSlot, (ulong)sPlayerSlot,
-                PlayerNetworkTransportEnabled ? OwnPlayerIncarnation : 0);
+            if (sPlayerExported && (!sPlayerAnnouncementPublished || !PlayerNetworkTransportEnabled))
+                sPlayerAnnouncementPublished = PublishShared(PlayerSpawnAnnouncement, PlayerNetworkBase + (ulong)sPlayerSlot,
+                    (ulong)sPlayerSlot, PlayerNetworkTransportEnabled ? OwnPlayerIncarnation : 0);
             if (!PlayerBootstrapComplete) QueuePlayerBootstrapTask();
         }
 
@@ -252,6 +255,11 @@ namespace TS3MultiplayerObservation
                 if (!CheckPlayerBootstrapDeadline()) return;
                 sPlayerAttempts++;
                 if (Sim.ActiveActor == null) return;
+                // The selected household from the base save is temporary, but
+                // its jobs can create a boss before the dead-world sweep runs.
+                if (Sim.ActiveActor.SimDescription != null && Sim.ActiveActor.SimDescription.Household != null)
+                    foreach (SimDescription description in Sim.ActiveActor.SimDescription.Household.AllSimDescriptions)
+                        RemoveStartingCareer(description);
                 if (!PreparePlayerSpawnPositions(Sim.ActiveActor)) return;
                 if (!sPlayerLibraryCreated)
                 {
@@ -311,12 +319,23 @@ namespace TS3MultiplayerObservation
             }
         }
 
+        private static void RemoveStartingCareer(SimDescription description)
+        {
+            if (description == null || description.Occupation == null) return;
+            string career = description.Occupation.Guid.ToString();
+            description.Occupation.LeaveJob(false, Career.LeaveJobReason.kQuit);
+            if (description.Occupation != null)
+                throw new InvalidOperationException("starting career could not be removed from sim " + description.SimDescriptionId);
+            Log("starting career removed sim=" + description.SimDescriptionId + " career=" + career);
+        }
+
         private static Sim EnsurePlayerInstance(int slot, SimDescription description)
         {
             if (IsPlayerDisconnected(slot)) return null;
             ulong incarnation = PlayerIncarnation(slot);
             SimDescription registered;
             if (!sPlayerSims.TryGetValue(slot, out registered) || registered != description) return null;
+            RemoveStartingCareer(description);
             Sim sim = description.CreatedSim;
             if (sim != null && sPlayerPlaced.ContainsKey(slot)) return sim;
             Lot home = sPlayerLots[slot];
@@ -442,8 +461,8 @@ namespace TS3MultiplayerObservation
         {
             ExportPlayerHouseholdPackage(house, RecoveryArtifactPath(PlayerFamilyKey(sPlayerSlot)));
             sPlayerExported = true;
-            PublishShared(PlayerSpawnAnnouncement, PlayerNetworkBase + (ulong)sPlayerSlot, (ulong)sPlayerSlot,
-                PlayerNetworkTransportEnabled ? OwnPlayerIncarnation : 0);
+            sPlayerAnnouncementPublished = PublishShared(PlayerSpawnAnnouncement, PlayerNetworkBase + (ulong)sPlayerSlot,
+                (ulong)sPlayerSlot, PlayerNetworkTransportEnabled ? OwnPlayerIncarnation : 0);
         }
 
         private static void ExportPlayerHouseholdPackage(Household house, string destination)

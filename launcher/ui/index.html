@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>The Sims 3 Online</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
+
+  <header class="window-bar" id="window-bar">
+    <span class="window-name">THE SIMS 3 <b>ONLINE</b></span>
+    <div class="window-actions">
+      <button class="window-button" id="minimize" type="button">−</button>
+      <button class="window-button close" id="close" type="button">×</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="brand" aria-label="The Sims 3 Online">
+      <img class="logo" src="../../assets/launcher/logo.png" alt="The Sims 3 Online">
+    </section>
+
+    <section class="card" aria-label="Multiplayer launcher">
+      <h1 id="heading"></h1>
+      <p class="subheading" id="subheading"></p>
+      <div class="checks">
+        <div class="check" id="game-check"><i></i><span id="game-check-text"></span></div>
+        <div class="check" id="internet-check"><i></i><span id="internet-check-text"></span></div>
+      </div>
+      <button id="select-game" class="select-game" type="button" hidden></button>
+
+      <div class="identity">
+        <label for="name" id="name-label"></label>
+        <input id="name" maxlength="24" autocomplete="name" spellcheck="false">
+        <div id="name-hint" class="validation" hidden></div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-join" class="tab" type="button" role="tab" aria-selected="true"></button>
+        <button id="tab-host" class="tab" type="button" role="tab" aria-selected="false"></button>
+        <button id="tab-public" class="tab" type="button" role="tab" aria-selected="false"></button>
+      </div>
+
+      <div class="fields">
+        <div id="join-section" class="mode-section">
+          <label for="invitation" id="join-label"></label>
+          <div class="input-row">
+            <input id="invitation" type="text" maxlength="260" spellcheck="false" autocomplete="off">
+            <button id="paste" class="small-button" type="button"></button>
+          </div>
+          <button id="join-action" class="primary join-primary" type="button"></button>
+        </div>
+
+        <div id="public-section" class="mode-section" hidden>
+          <div class="public-heading">
+            <label id="public-title"></label>
+            <span id="public-status"></span>
+          </div>
+          <div id="public-rooms" class="public-rooms"></div>
+        </div>
+
+        <div id="host-section" class="mode-section" hidden>
+          <div id="host-create">
+            <div class="network-options" role="radiogroup" aria-label="Network">
+              <button id="network-lan" type="button"></button>
+              <button id="network-virtual" type="button"></button>
+              <button id="network-internet" type="button"></button>
+            </div>
+            <div id="virtual-ip-field" class="virtual-ip-field" hidden>
+              <label for="virtual-ip" id="virtual-ip-label"></label>
+              <input id="virtual-ip" type="text" inputmode="decimal" maxlength="15" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="host-note" id="host-note"></div>
+            <button id="host-action" class="primary host-primary" type="button"></button>
+          </div>
+          <div id="host-ready" hidden>
+            <div class="ready-banner">
+              <strong id="ready-lead"></strong>
+              <span id="ready-help"></span>
+            </div>
+            <label for="host-link" id="host-link-label"></label>
+            <div class="input-row">
+              <input id="host-link" type="text" readonly spellcheck="false">
+              <button id="copy-link" class="small-button" type="button"></button>
+            </div>
+            <button id="start-game" class="primary join-primary" type="button"></button>
+            <button id="toggle-visibility" class="visibility-button" type="button" hidden></button>
+            <button id="stop-room" class="text-button" type="button"></button>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="launcher-footer">
+    <button id="local-test" class="test-button" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 8h8v9a4 4 0 0 1-8 0V8Z"></path>
+        <path d="M9 8a3 3 0 0 1 6 0M4 10h4m8 0h4M4 15h4m8 0h4M6 20l2-3m10 3-2-3M11 4 9 2m4 2 2-2"></path>
+      </svg>
+      <span id="local-test-text"></span>
+    </button>
+  </footer>
+
+  <div id="running-overlay" class="running-overlay" hidden>
+    <div class="running-card">
+      <div class="running-spinner" aria-hidden="true"></div>
+      <h2 id="running-title"></h2>
+      <p id="running-detail"></p>
+      <button id="end-game" class="primary host-primary" type="button"></button>
+    </div>
+  </div>
+
+  <div id="error-overlay" class="error-overlay" hidden>
+    <div class="error-card" role="alertdialog" aria-modal="true" aria-labelledby="error-title">
+      <div class="error-icon">!</div>
+      <h2 id="error-title"></h2>
+      <p id="error-description"></p>
+      <textarea id="error-detail" readonly></textarea>
+      <div class="error-actions">
+        <button id="copy-error" class="small-button" type="button"></button>
+        <button id="dismiss-error" class="primary host-primary" type="button"></button>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

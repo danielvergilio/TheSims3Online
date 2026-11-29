@@ -20,6 +20,8 @@ node .\scripts\create-loading-assets.js music "C:\path\to\world-loading.wav" "C:
 
 The **first file** plays during world/save loading (`music_load`); the **second** replaces the initial theme (`music_theme`). FFmpeg accepts common audio formats and normalizes them to 44.1 kHz stereo MP3. EALayer3 produces the `.sns` and `.snr` pairs. The builder puts four replacement audio resources in `TS3MultiplayerLoadingMusic.package` under the game's existing IDs. It does not create a shuffled playlist. For audio resource evidence and technical limits, read [LOADING-MUSIC.md](LOADING-MUSIC.md).
 
+The default encoded package is included in `release\`. Its source MP3s stay outside Git. To make your own replacement, pass two local audio files to the command above; the resulting package is selected for your next session.
+
 ## Replace artwork on both screens
 
 ```powershell
@@ -46,4 +48,4 @@ Each command creates a new directory under ignored `artifacts\loading-assets\`, 
 
 Restart the server as a **new session** after changing a package. Every connected client must select the same bytes; the server checks package hashes. Normal launch copies the selected package to `Mods\Packages` inside that client's disposable profile and writes an exact `Resource.cfg` entry. Do not place these packages in personal Mods or beside `TS3W.exe`. A dedicated server uses a compatibility manifest generated from a client with the chosen packages; see [NETWORK-AND-SERVER.md](NETWORK-AND-SERVER.md).
 
-For a pull request, include the builder and source changes, the source image if you own its distribution rights, and clear reproduction commands. Keep generated packages in `artifacts\` during development. Update a `release\` package only after testing the exact candidate in game, and record which edition and both loading phases you observed. Preserve the original save and use a disposable session for visual tests.
+For a pull request, include the builder and source changes, source media you can publicly distribute, and clear reproduction commands. Keep generated packages in `artifacts\` during development. Update a `release\` package only after testing the exact candidate in game, then run `node .\scripts\update-loading-assets-manifest.js` and `node .\scripts\check-github-readiness.js` to verify the published hashes. Record which edition and both loading phases you observed. Preserve the original save and use a disposable session for visual tests.

@@ -56,6 +56,10 @@ namespace TS3MultiplayerObservation
             if (MultiplayerSessionFailed) return;
             sNetworkFallbackAlarm = AlarmManager.Global.AddAlarmRepeating(0.1f, TimeUnit.Minutes,
                 ScheduleNetworkPump, 0.1f, TimeUnit.Minutes, "TS3MPNetworkFallback", AlarmType.NeverPersisted, null);
+            // Run once inside the world-load simulator task. A save persisted
+            // in Pause can prevent both the fallback alarm and queued pump
+            // from ever running, so neither can be the first unpause attempt.
+            LockSessionSpeed();
             ScheduleNetworkPump();
         }
 
@@ -149,7 +153,8 @@ namespace TS3MultiplayerObservation
                 if (MultiplayerSessionFailed) return;
                 PollPlayerRecovery();
                 if (MultiplayerSessionFailed) return;
-                if (DeadWorldSweepPending || sNetworkPumps % 15 == 0) ApplyDeadWorldSweep();
+                if ((PlayerModeEnabled || sBaselinePreparationMode) &&
+                    (DeadWorldSweepPending || sNetworkPumps % 15 == 0)) ApplyDeadWorldSweep();
                 if (++sNetworkPumps % 300 == 0 && PlayerModeEnabled) { ApplySessionPolicy(); LogSessionPolicy(); }
             }
             catch (Exception ex)

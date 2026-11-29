@@ -137,6 +137,10 @@ namespace TS3MultiplayerObservation
                     if (actor == null || actor.SimDescription == null || !IsLocalPlayerSim(actor.SimDescription)) return ListenerAction.Keep;
                     root = NetworkSimId(actor.SimDescription); id = 0;
                 }
+                // Rootless ambient events have no shared interaction to compare.
+                // They are diagnostic only and otherwise generate a continuous
+                // event artifact stream that delays playable commands over WSS.
+                if (PlayerNetworkTransportEnabled && id == 0) return ListenerAction.Keep;
                 InteractionEventRecord record = new InteractionEventRecord { Event = (uint)value.Id, RootSim = root, RootId = id,
                     Actor = actor == null || actor.SimDescription == null ? 0 : NetworkSimId(actor.SimDescription),
                     Type = value.GetType().FullName, Target = TraceTarget(value.TargetObject), Values = CaptureTraceValues(value), Proof = proof };

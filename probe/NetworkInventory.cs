@@ -453,9 +453,28 @@ namespace TS3MultiplayerObservation
                         throw new InvalidOperationException("inventory imported parent does not match snapshot");
                 }
                 if (CaptureInventoryTree(Inventory).Count != Items.Count) throw new InvalidOperationException("EA inventory import omitted/added an item");
+                int cleared = ClearStagedInventoryUseFlags(Inventory, 0);
+                if (cleared != 0) Log("inventory detached stage cleared transient in-use markers=" + cleared);
                 ApplyStagedInventoryLayout(Items);
                 Imported = true; return true;
             }
+        }
+
+        private static int ClearStagedInventoryUseFlags(Inventory inventory, int depth)
+        {
+            if (depth > 12) throw new InvalidOperationException("staged inventory nesting exceeds limit");
+            int cleared = 0;
+            foreach (InventoryStack stack in inventory.InventoryItems.Values)
+            {
+                if (stack.InUse) { stack.InUse = false; ++cleared; }
+                foreach (InventoryItem item in stack.List)
+                {
+                    if (item.InUse) { item.InUse = false; ++cleared; }
+                    if (item.Object.Inventory != null)
+                        cleared += ClearStagedInventoryUseFlags(item.Object.Inventory, depth + 1);
+                }
+            }
+            return cleared;
         }
 
         private static void ResolveImportedInventoryItems(List<InventoryReplicaItem> items, Inventory stage, ObjectIdTable objects)
@@ -550,14 +569,18 @@ namespace TS3MultiplayerObservation
         private static bool AddNetworkInventoryItem(Inventory inventory, InventoryReplicaItem item, Dictionary<uint, uint> stacks)
         {
             Inventory parent = Inventory.ParentInventory(item.Object);
-            if (parent != null && parent != inventory && !parent.TryToRemove(item.Object, false)) return false;
+            if (parent != null && parent != inventory && !parent.TryToRemove(item.Object, false))
+                throw new InvalidOperationException("inventory item detach rejected type=" + item.Type + " origin=" + item.OriginOwner +
+                    " token=" + item.Token + " parentInUse=" + InventoryHasInUseItems(parent));
             uint stack;
             if (stacks.TryGetValue(item.Stack, out stack))
             { if (!inventory.TryToAddToStack(item.Object, stack)) return false; }
             else
             {
                 stack = inventory.CreateNewStack(item.Object);
-                if (stack == 0) return false;
+                if (stack == 0) throw new InvalidOperationException("inventory item add rejected type=" + item.Type +
+                    " origin=" + item.OriginOwner + " token=" + item.Token + " canAdd=" + inventory.CanAdd(item.Object) +
+                    " capacity=" + inventory.mMaxInventoryCapacity);
                 stacks.Add(item.Stack, stack);
             }
             inventory.SetStackHidden(stack, item.Hidden); return inventory.Contains(item.Object);
@@ -603,6 +626,9 @@ namespace TS3MultiplayerObservation
 
         private static void PublishNetworkInventory(Sim owner, ulong fingerprint)
         {
+            // A canceled interaction can still own an inventory stack while
+            // its final callbacks run. Export only settled item state.
+            if (InventoryHasInUseItems(owner.Inventory)) { sNetworkInventoryDirty = true; return; }
             int epoch = sNetworkInventoryEpoch;
             if (owner.Household == null || owner.Household.SimDescriptions.Count != 1 || owner.Household.AllSimDescriptions.Count != 1 || owner.Inventory == null)
                 throw new InvalidOperationException("inventory owner household is not a singleton");
@@ -948,7 +974,8 @@ namespace TS3MultiplayerObservation
                         finally { sNetworkInventoryBarrier.ReleasePublication(ownerId, 0); }
                     }
                     if (!sNetworkInventoryBarrier.IsPublishing(NetworkSimId(description)) && sNetworkInventoryHasFingerprint &&
-                        (sNetworkInventoryAnnouncementPending || sNetworkInventoryPumps - sNetworkInventoryLastAnnounce >= InventoryAnnouncePumps))
+                        (sNetworkInventoryAnnouncementPending || (!PlayerNetworkTransportEnabled &&
+                            sNetworkInventoryPumps - sNetworkInventoryLastAnnounce >= InventoryAnnouncePumps)))
                     {
                         TryAnnounceNetworkInventory(NetworkSimId(description));
                     }

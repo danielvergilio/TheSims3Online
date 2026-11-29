@@ -18,19 +18,30 @@ const approvedPackage = 'release/TS3MultiplayerObservation-v35.package';
 const approvedNative = new Set(['release/TS3RingBridge.asi', 'release/TS3ChatOverlay.asi', 'release/TS3WindowLayout.exe']);
 const approvedObserver = 'release/TS3MP.S3MMInteractionObserver.dll';
 const approvedLoadingFiles = new Set(['assets/loading-screen.png',
-  'release/TS3MultiplayerLoadingScreen.package', 'release/TS3MultiplayerLoadingText.package']);
+  'release/TS3MultiplayerLoadingScreen.package', 'release/TS3MultiplayerLoadingText.package',
+  'release/TS3MultiplayerLoadingMusic.package']);
+const approvedLauncherFiles = new Set(['release/TheSims3OnlineLauncher.exe',
+  'assets/launcher/logo.png', 'assets/launcher/background.png',
+  'assets/launcher/icon.png', 'assets/launcher/icon.ico',
+  'launcher/ui/index.html', 'launcher/ui/style.css', 'launcher/ui/app.js', 'launcher/strings.txt',
+  'release/Microsoft.Web.WebView2.Core.dll', 'release/Microsoft.Web.WebView2.WinForms.dll',
+  'release/runtimes/win-x86/native/WebView2Loader.dll', 'release/runtimes/win-x64/native/WebView2Loader.dll',
+  'release/runtimes/win-arm64/native/WebView2Loader.dll',
+  'release/WebView2-LICENSE.txt', 'release/WebView2-NOTICE.txt']);
 for (const relative of candidates) {
   const file = path.join(root, relative);
   const stat = fs.statSync(file);
   const name = relative.replaceAll('\\', '/');
   if (forbidden.test(relative) && name !== approvedPackage && !approvedNative.has(name) &&
-      name !== approvedObserver && !approvedBaseline.has(name) && !approvedLoadingFiles.has(name))
+      name !== approvedObserver && !approvedBaseline.has(name) && !approvedLoadingFiles.has(name) &&
+      !approvedLauncherFiles.has(name))
     problems.push(`${relative}: binary, generated or private extension`);
   if (stat.size > 1024 * 1024 && name !== 'release/TS3ChatOverlay.asi' &&
-      !approvedBaseline.has(name) && !approvedLoadingFiles.has(name))
+      !approvedBaseline.has(name) && !approvedLoadingFiles.has(name) && !approvedLauncherFiles.has(name))
     problems.push(`${relative}: larger than 1 MiB`);
   if (approvedBaseline.has(name) && stat.size > 50 * 1024 * 1024)
     problems.push(`${relative}: baseline file exceeds the 50 MiB warning threshold`);
+  if (name === 'release/WebView2-LICENSE.txt' || name === 'release/WebView2-NOTICE.txt') continue;
   if (!/\.(?:md|js|json|cs|cpp|c|h|xml|cmd|ps1|txt|java|csproj|cmake)$/i.test(relative) &&
       !['.gitignore', '.gitattributes', 'CMakeLists.txt'].includes(path.basename(relative))) continue;
   const content = fs.readFileSync(file, 'utf8');
@@ -108,6 +119,23 @@ if (fs.existsSync(nativeManifestPath)) {
       problems.push(`${entry.file}: native manifest hash or size mismatch`);
   }
   if (manifest.files.length !== 5) problems.push('release/native-manifest.json: expected three binaries and two notices');
+}
+const launcherManifestPath = path.join(root, 'release/launcher-manifest.json');
+if (!fs.existsSync(launcherManifestPath)) problems.push('release/launcher-manifest.json: missing');
+else {
+  const crypto = require('node:crypto');
+  const manifest = JSON.parse(fs.readFileSync(launcherManifestPath, 'utf8'));
+  const listed = new Set(manifest.files.map(entry => entry.file));
+  if (listed.size !== approvedLauncherFiles.size || [...approvedLauncherFiles].some(file => !listed.has(file)))
+    problems.push('release/launcher-manifest.json: unexpected file list');
+  for (const entry of manifest.files) {
+    if (!candidates.includes(entry.file)) problems.push(`${entry.file}: launcher file not in Git candidates`);
+    const file = path.join(root, entry.file);
+    if (!fs.existsSync(file)) {problems.push(`${entry.file}: missing launcher file`); continue;}
+    const bytes = fs.readFileSync(file);
+    if (bytes.length !== entry.bytes || crypto.createHash('sha256').update(bytes).digest('hex') !== entry.sha256)
+      problems.push(`${entry.file}: launcher manifest hash or size mismatch`);
+  }
 }
 console.log(`Git candidates: ${candidates.length}; ${candidates.reduce((sum, item) => sum + fs.statSync(path.join(root, item)).size, 0)} bytes.`);
 if (problems.length) {

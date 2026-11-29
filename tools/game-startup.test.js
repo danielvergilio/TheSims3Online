@@ -7,6 +7,9 @@ const { resolveSave, gameArguments, gameEnvironment, multiplayerEnvironment, pre
 
 test('multiplayer startup suppresses initial story progression and preserves save quoting', () => {
   assert.deepEqual(gameArguments('Sunset Valley.sims3'), ['-w', '-disablestoryprogression', '-SimWhileMinimized:true', '-tutorial:off', '-tutorialIntro:off', '-enableLifeEvents:false', '-enableLifeEventSharing:false', '-worldFile:"Sunset Valley.sims3"']);
+  const fullscreen = gameArguments('Sunset Valley.sims3', {windowed: false});
+  assert.equal(fullscreen.includes('-w'), false);
+  assert.equal(fullscreen.includes('-SimWhileMinimized:true'), true);
 });
 test('old package autoload trigger is excluded from game environment', () => {
   const env = gameEnvironment({TS3_AUTOLOAD_SAVE:'legacy', TS3_TRACE_ONLY:'1', TS3_TEST_DOCUMENTS:'profile'});

@@ -1,0 +1,84 @@
+{
+  "files": [
+    {
+      "file": "release/TheSims3OnlineLauncher.exe",
+      "bytes": 152576,
+      "sha256": "9f15f0f6eac0c9c6cc4f292fa2daaf4744ea859b99a9f6d599fd76538e6e55dd"
+    },
+    {
+      "file": "assets/launcher/logo.png",
+      "bytes": 1539588,
+      "sha256": "df101a1f01252729bc935189fc3a8a0dff8818e19fa487b7d8d01b33eab350d8"
+    },
+    {
+      "file": "assets/launcher/background.png",
+      "bytes": 2903023,
+      "sha256": "ae6297c216e12c6dd1fb50c06ca3dc4d079c74a0cd116a70d3771231d1f8c1c6"
+    },
+    {
+      "file": "assets/launcher/icon.png",
+      "bytes": 1422395,
+      "sha256": "79b7f0f1a025f083f45a3ac04a868432e0b46c4352d29d0fb7ed18d993e6949e"
+    },
+    {
+      "file": "assets/launcher/icon.ico",
+      "bytes": 110411,
+      "sha256": "907a9d80abd7b426343f5428c9a8e65e3acb539dccff155fb95a79afa9c43011"
+    },
+    {
+      "file": "launcher/ui/index.html",
+      "bytes": 5949,
+      "sha256": "4ac65f287d4e1da93449d1a7c59b4ee16e565f5741183090cf7109b4a580cf5e"
+    },
+    {
+      "file": "launcher/ui/style.css",
+      "bytes": 11045,
+      "sha256": "fbac9d31038c8ea80873173435b5ed4bdfb95bf9a905f6d7810a8b2b9fe88727"
+    },
+    {
+      "file": "launcher/ui/app.js",
+      "bytes": 12399,
+      "sha256": "b96b40d79a44ee4e82cafb3285269b3ea101a8a7ba4891736142708e778c7910"
+    },
+    {
+      "file": "launcher/strings.txt",
+      "bytes": 11941,
+      "sha256": "cc0d353b6b97243d436a79c27bb420092454f227e684a9588ace1edb506216b5"
+    },
+    {
+      "file": "release/Microsoft.Web.WebView2.Core.dll",
+      "bytes": 703328,
+      "sha256": "43319abb99f77a74cc7e05c987e8e3dc9029bfd95bb2bbb9eef61c4976998313"
+    },
+    {
+      "file": "release/Microsoft.Web.WebView2.WinForms.dll",
+      "bytes": 38752,
+      "sha256": "ad7fa76950f997368c17e8cc83cbaa2e75f8f9b4e66ad793ced7db82cb66caec"
+    },
+    {
+      "file": "release/runtimes/win-x86/native/WebView2Loader.dll",
+      "bytes": 155488,
+      "sha256": "1e6a7d2b10b407073e2f8a9d984e1148d31587e6a9e4617c4148e3d4217e9f61"
+    },
+    {
+      "file": "release/runtimes/win-x64/native/WebView2Loader.dll",
+      "bytes": 195424,
+      "sha256": "37996d81f0f3a13e93549f74f722fce25d70b00e93e4a470c34b75d7231bfd1d"
+    },
+    {
+      "file": "release/runtimes/win-arm64/native/WebView2Loader.dll",
+      "bytes": 180064,
+      "sha256": "048df2f5366a771b8b358be6d0180b7f663f0c5fcc5ab61b5c78888e97408d13"
+    },
+    {
+      "file": "release/WebView2-LICENSE.txt",
+      "bytes": 1487,
+      "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+    },
+    {
+      "file": "release/WebView2-NOTICE.txt",
+      "bytes": 3894,
+      "sha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
+    }
+  ]
+}

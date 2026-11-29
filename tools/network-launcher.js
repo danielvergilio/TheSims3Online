@@ -70,7 +70,8 @@ function launchClient(config, client, {runtimeProfile, startProcess = spawn} = {
   assertProfileAvailable(config, client.identityDocuments || client.documents);
   fs.mkdirSync(path.join(client.documents, 'Electronic Arts/The Sims 3/Library'), {recursive: true});
   const env = networkEnvironment(client);
-  const child = startProcess(config.gameExecutable, gameArguments(client.saveName), {
+  const child = startProcess(config.gameExecutable, gameArguments(client.saveName, {
+    windowed: process.env.TS3_LAUNCHER_FULLSCREEN !== '1'}), {
     cwd: path.dirname(config.gameExecutable), env, detached: true, stdio: 'ignore',
     windowsVerbatimArguments: true, argv0: `"${config.gameExecutable}"`,
   });

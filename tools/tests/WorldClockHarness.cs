@@ -15,9 +15,10 @@ namespace Sims3.Gameplay
         public enum SetGameSpeedContext { Automation }
         public static event Action<Sims3.SimIFace.Gameflow.GameSpeed,bool> GameSpeedChanged;
         public static Sims3.SimIFace.Gameflow.GameSpeed CurrentGameSpeed = Sims3.SimIFace.Gameflow.GameSpeed.Normal;
+        public static Sims3.SimIFace.Gameflow.GameSpeed sPersistedGameSpeed = Sims3.SimIFace.Gameflow.GameSpeed.Normal;
         public static bool GameSpeedLocked;
         public static void JustUnlockGameSpeed() { GameSpeedLocked=false; }
-        public static void SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed speed,SetGameSpeedContext context) { CurrentGameSpeed=speed; }
+        public static void SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed speed,SetGameSpeedContext context) { CurrentGameSpeed=sPersistedGameSpeed=speed; }
         public static void LockGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed speed)
         { GameSpeedLocked=true; if(GameSpeedChanged!=null)GameSpeedChanged(speed,true); }
     }
@@ -78,6 +79,7 @@ namespace TS3MultiplayerObservation
             StopSessionClock();SimClock.NativeTicks=10000;SimClock.Advanced=0;AlarmManager.Global=new AlarmManager();LotManager.AllLots.Clear();
             PlayerNetworkTransportEnabled=PlayerModeEnabled=sNetworkWorldReady=sPlayerSelected=Safe=true;MultiplayerSessionFailed=false;Logs.Clear();
             Sims3.Gameplay.Gameflow.GameSpeedLocked=false;Sims3.Gameplay.Gameflow.CurrentGameSpeed=Sims3.SimIFace.Gameflow.GameSpeed.Normal;
+            Sims3.Gameplay.Gameflow.sPersistedGameSpeed=Sims3.SimIFace.Gameflow.GameSpeed.Normal;
             LastType=LastSim=LastSequence=LastTicks=0;StartSessionClock();
         }
         private static void Reference(long ticks)
@@ -87,6 +89,16 @@ namespace TS3MultiplayerObservation
         }
         public static void RunTests()
         {
+            Reset();sPlayerSelected=false;Sims3.Gameplay.Gameflow.CurrentGameSpeed=Sims3.SimIFace.Gameflow.GameSpeed.Pause;
+            Sims3.Gameplay.Gameflow.sPersistedGameSpeed=Sims3.SimIFace.Gameflow.GameSpeed.Pause;Sims3.Gameplay.Gameflow.GameSpeedLocked=true;
+            PollSessionClock();Require(Sims3.Gameplay.Gameflow.CurrentGameSpeed==Sims3.SimIFace.Gameflow.GameSpeed.Normal&&!Sims3.Gameplay.Gameflow.GameSpeedLocked,
+                "a paused base save resumes before player selection and clock bootstrap");
+            sPlayerSelected=true;PollSessionClock();Require(Sims3.Gameplay.Gameflow.GameSpeedLocked,
+                "Normal speed is locked once the player is selected");
+            Reset();Sims3.Gameplay.Gameflow.CurrentGameSpeed=Sims3.SimIFace.Gameflow.GameSpeed.Pause;
+            Sims3.Gameplay.Gameflow.GameSpeedLocked=true;PollSessionClock();
+            Require(Sims3.Gameplay.Gameflow.CurrentGameSpeed==Sims3.SimIFace.Gameflow.GameSpeed.Pause&&Sims3.Gameplay.Gameflow.GameSpeedLocked,
+                "a non-persisted pause lock stays with its owning system");
             Reset();Require(!NetworkClockReadyForCommand,"network commands must wait for initial reference");
             PlayerNetworkTransportEnabled=false;Require(NetworkClockReadyForCommand,"legacy fixtures do not wait for server clock");PlayerNetworkTransportEnabled=true;
             PollSessionClock();Require(LastType==WorldClockProbeFrame&&LastSim==PlayerNetworkBase+1&&LastSequence==1&&LastTicks==10000,"clock probe uses assigned owner and actual engine ticks before D0");

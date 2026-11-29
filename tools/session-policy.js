@@ -41,8 +41,13 @@ function parseOptions(text) {
   return values;
 }
 
-function applyPolicyText(original) {
+function policyFor({fullscreen = false} = {}) {
+  return fullscreen ? {...SESSION_POLICY, fullscreen: '1'} : SESSION_POLICY;
+}
+
+function applyPolicyText(original, options = {}) {
   parseOptions(original); // Validate every profile before writing anything.
+  const policy = policyFor(options);
   const bom = original.startsWith('\uFEFF') ? '\uFEFF' : '';
   const newline = original.includes('\r\n') ? '\r\n' : '\n';
   const seen = new Set();
@@ -50,13 +55,13 @@ function applyPolicyText(original) {
     const match = /^(\s*)([^;#=\s][^=]*?)(\s*=\s*)(.*?)\s*$/.exec(line);
     if (!match) return line;
     const key = match[2].trim().toLowerCase();
-    if (!Object.hasOwn(SESSION_POLICY, key)) return line;
+    if (!Object.hasOwn(policy, key)) return line;
     seen.add(key);
-    return `${match[1]}${match[2]}${match[3]}${SESSION_POLICY[key]}`;
+    return `${match[1]}${match[2]}${match[3]}${policy[key]}`;
   });
   // Append missing entries inside the existing Options section, before another
   // section if present. TS3 profiles normally contain only [Options].
-  const missing = Object.entries(SESSION_POLICY).filter(([key]) => !seen.has(key)).map(([key, value]) => `${key} = ${value}`);
+  const missing = Object.entries(policy).filter(([key]) => !seen.has(key)).map(([key, value]) => `${key} = ${value}`);
   if (missing.length) {
     const optionsSection = lines.findIndex(line => /^\s*\[options\]\s*$/i.test(line));
     if (optionsSection < 0) throw Error('Secao [Options] ausente no perfil.');
@@ -66,13 +71,13 @@ function applyPolicyText(original) {
     lines.splice(insert, 0, ...missing);
   }
   const result = bom + lines.join(newline);
-  validatePolicyText(result);
+  validatePolicyText(result, options);
   return result;
 }
 
-function validatePolicyText(text) {
+function validatePolicyText(text, options = {}) {
   const values = parseOptions(text);
-  for (const [key, expected] of Object.entries(SESSION_POLICY))
+  for (const [key, expected] of Object.entries(policyFor(options)))
     if (values.get(key) !== expected) throw Error(`Politica multiplayer divergente: ${key}=${values.get(key)}`);
   return true;
 }

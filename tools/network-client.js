@@ -8,6 +8,7 @@ const {pipeline} = require('node:stream/promises');
 const {Transform} = require('node:stream');
 const {readResumeIdentity, rememberResumeIdentity, recoveryBootstrap, assertProfileAvailable} = require('./network-recovery-client');
 const {assertSupportedGameVersion} = require('./game-version-policy');
+const {canonicalPlayerName} = require('./player-name');
 const root = path.resolve(__dirname, '..');
 const protocol = 'TS3-MULTIPLAYER/2';
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -29,8 +30,8 @@ function loadConfig(file = process.env.TS3_MP_CONFIG || path.join(root, 'multipl
     throw Error('serverUrl deve ser http(s)://servidor:porta, sem caminho ou credenciais.');
   config.serverUrl = url.origin;
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(config.room)) throw Error('Nome da sala invalido.');
-  if (typeof config.playerName !== 'string' || !config.playerName.trim() || /[\r\n\0]/.test(config.playerName) || config.playerName.length > 64)
-    throw Error('Nome de jogador invalido.');
+  config.playerName = canonicalPlayerName(config.playerName);
+  if (!config.playerName) throw Error('Nome de jogador invalido: use 2 a 24 letras latinas ou numeros, separados por espacos simples.');
   return config;
 }
 
@@ -138,7 +139,9 @@ async function computeCompatibility(config, documents = null) {
   };
 }
 
-async function prepareNetworkClient(config, {documents = config.documents, identityDocuments = documents, name = config.playerName, compatibility, cacheRoot = path.join(root, 'artifacts/network-clients'), newSession = false, resetRoom = newSession} = {}) {
+async function prepareNetworkClient(config, {documents = config.documents, identityDocuments = documents, name = config.playerName, compatibility, cacheRoot = path.join(root, 'artifacts/network-clients'), newSession = false, resetRoom = newSession, localWorldDirectory = null} = {}) {
+  name = canonicalPlayerName(name);
+  if (!name) throw Error('Nome de jogador invalido: use 2 a 24 letras latinas ou numeros, separados por espacos simples.');
   documents = path.resolve(documents); identityDocuments = path.resolve(identityDocuments);
   // Runtime documents can be replaced on every launch. Resume credentials and
   // the single-instance lock belong to the stable logical player profile.
@@ -181,12 +184,25 @@ async function prepareNetworkClient(config, {documents = config.documents, ident
     const staging = `${saveDirectory}.download-${crypto.randomUUID()}`;
     fs.mkdirSync(staging, {recursive: true});
     try {
+      if (localWorldDirectory) {
+        const {worldManifest} = require('./network-artifact-store');
+        const local = worldManifest(localWorldDirectory);
+        if (local.sha256 !== manifest.sha256 || JSON.stringify(local.files) !== JSON.stringify(manifest.files))
+          throw Error('Save incluido no projeto diverge do manifesto do servidor.');
+      }
       const seen = new Set(); let total = 0;
       for (const file of manifest.files) {
         const relative = safeRelative(file.path), key = relative.toLowerCase();
         if (seen.has(key)) throw Error('Manifesto contem caminhos duplicados.'); seen.add(key);
         total += file.size; if (!Number.isSafeInteger(total) || total > 4 * 1024 * 1024 * 1024) throw Error('Mundo excedeu o limite permitido.');
-        await downloadFile(config.serverUrl, `${prefix}/world/files/${relative.split('/').map(encodeURIComponent).join('/')}`, path.join(staging, ...relative.split('/')), file, identity.token);
+        const target = path.join(staging, ...relative.split('/'));
+        if (localWorldDirectory) {
+          const source = path.join(path.resolve(localWorldDirectory), ...relative.split('/'));
+          fs.mkdirSync(path.dirname(target), {recursive: true});
+          fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
+          if (fs.statSync(target).size !== file.size || await fileHash(target) !== file.sha256)
+            throw Error('Copia local do save falhou na verificacao de integridade.');
+        } else await downloadFile(config.serverUrl, `${prefix}/world/files/${relative.split('/').map(encodeURIComponent).join('/')}`, target, file, identity.token);
       }
       if (!seen.has('meta.data')) throw Error('Mundo do servidor nao contem Meta.data.');
       fs.renameSync(staging, saveDirectory);

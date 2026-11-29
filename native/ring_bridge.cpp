@@ -112,6 +112,10 @@ static bool MultiplayerRequested() {
     wchar_t value[8] = {};
     return GetEnvironmentVariableW(L"TS3_MP_SPAWN", value, 8) == 1 && value[0] == L'1';
 }
+static bool BaselinePreparationRequested() {
+    wchar_t value[8] = {};
+    return GetEnvironmentVariableW(L"TS3_MP_PREPARE_BASE", value, 8) == 1 && value[0] == L'1';
+}
 static void StartMultiplayerWatchdog(ULONGLONG now) {
     watchdog.enabled = MultiplayerRequested();
     watchdog.started = now;
@@ -167,6 +171,7 @@ static void PublishPlayerConfiguration(volatile unsigned char* ring) {
     configuration.magic = TS3Network::ReadConfiguration().mode ? 0x3243504d : 0x3143504d;
     wchar_t value[64] = {};
     configuration.enabled = ReadEnvironment(L"TS3_MP_SPAWN", value, 64) && !wcscmp(value, L"1") ? 1 : 0;
+    if (!configuration.enabled && BaselinePreparationRequested()) configuration.enabled = 2;
     if (ReadEnvironment(L"TS3_MP_PLAYER_SLOT", value, 64)) {
         wchar_t* end = nullptr;
         unsigned long slot = wcstoul(value, &end, 10);
@@ -257,13 +262,13 @@ static BOOL CALLBACK FindOwnedGameWindow(HWND window, LPARAM context) {
     return TRUE;
 }
 static bool FatalShutdown(const wchar_t* code, const wchar_t* message) {
-    if (!MultiplayerRequested() || InterlockedCompareExchange(&fatalLatched, 1, 0)) return false;
+    if ((!MultiplayerRequested() && !BaselinePreparationRequested()) || InterlockedCompareExchange(&fatalLatched, 1, 0)) return false;
     ShutdownActiveTransportSocket();
     LogFatal(code, message);
     OwnedWindowSearch search = {GetCurrentProcessId(), nullptr};
     EnumWindows(FindOwnedGameWindow, reinterpret_cast<LPARAM>(&search));
     wchar_t alert[1400] = {};
-    _snwprintf_s(alert, _TRUNCATE, L"O multiplayer encontrou uma falha e esta sessao nao pode continuar.\r\n\r\n%s\r\n\r\nCodigo: %s\r\n\r\nAo confirmar, esta instancia do jogo sera encerrada.", message, code);
+    _snwprintf_s(alert, _TRUNCATE, L"Esta instancia do jogo encontrou uma falha e nao pode continuar.\r\n\r\n%s\r\n\r\nCodigo: %s\r\n\r\nAo confirmar, esta instancia sera encerrada.", message, code);
     const UINT flags = MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST | MB_TASKMODAL;
     int result = fatalAlertHook ? fatalAlertHook(search.window, alert, L"The Sims 3 Multiplayer - falha", flags) : MessageBoxW(search.window, alert, L"The Sims 3 Multiplayer - falha", flags);
     if (!result && !fatalAlertHook) {
@@ -577,7 +582,8 @@ static bool InstallTestFolderHook(ProfileImportHook hook = HookImport) {
     return create && open && folder;
 }
 static void ConfigureProfileIsolation(ProfileImportHook hook = HookImport) {
-    const bool required = MultiplayerRequested() && GetEnvironmentVariableW(L"TS3_MP_SERVER_URL", nullptr, 0) != 0;
+    const bool required = BaselinePreparationRequested() ||
+        (MultiplayerRequested() && GetEnvironmentVariableW(L"TS3_MP_SERVER_URL", nullptr, 0) != 0);
     if (required && !ReadIsolatedDocuments(true)) { profileHookFailed = true; return; }
     const bool installed = InstallTestFolderHook(hook);
     profileHookFailed = required && !installed;
@@ -631,6 +637,23 @@ static bool ProbeRelayHeartbeat(SOCKET socket, volatile unsigned char* ring, uin
     sprintf_s(request, "PING %llu\n", nonce);
     sprintf_s(expected, "PONG %llu\n", nonce);
     return SendLine(socket, request) && ReadLine(socket, response, sizeof(response), ring, timeout) && !strcmp(response, expected);
+}
+static bool PollRelay(SOCKET socket, volatile unsigned char* ring) {
+    if (ring[8300] != 0) return true;
+    char response[160] = {}, line[160] = {};
+    if (!SendLine(socket, "POLL\n") || !ReadLine(socket, response, sizeof(response), ring)) return false;
+    if (!strcmp(response, "NONE\n")) return true;
+    char source[64] = {}; unsigned long sequence = 0, type = 0;
+    unsigned long long sim = 0, actor = 0, target = 0;
+    if (sscanf_s(response, "MSG %63s %lu %lu %llu %llu %llu", source, static_cast<unsigned>(sizeof(source)), &sequence, &type, &sim, &actor, &target) != 6) return false;
+    if (!RelayControlOriginValid(type, source, target)) { Log("invalid relay control origin"); return false; }
+    *reinterpret_cast<volatile uint32_t*>(ring+8304) = type;
+    *reinterpret_cast<volatile uint64_t*>(ring+8308) = sim;
+    *reinterpret_cast<volatile uint64_t*>(ring+8316) = actor;
+    *reinterpret_cast<volatile uint64_t*>(ring+8324) = target;
+    MemoryBarrier(); ring[8300] = 2;
+    sprintf_s(line, "DELACK %s %lu\n", source, sequence);
+    return SendLine(socket, line) && ReadLine(socket, response, sizeof(response), ring) && !strcmp(response, "DELIVERED\n");
 }
 static void Log(const char* msg) {
     char tmp[MAX_PATH] = {}, path[MAX_PATH] = {};
@@ -692,39 +715,42 @@ static DWORD WINAPI Worker(LPVOID) {
                     heartbeat = GetTickCount64();
                     if (!ProbeRelayHeartbeat(s, ring, heartbeat)) { Log("relay heartbeat failed"); break; }
                 }
+                // Consult inbound work before an outbound burst. A public
+                // tunnel can otherwise keep the worker busy acknowledging
+                // state frames while interaction commands wait at the relay.
+                if (!PollRelay(s, ring)) break;
                 uint32_t write = *reinterpret_cast<volatile uint32_t*>(ring + 16);
                 uint32_t read = *reinterpret_cast<volatile uint32_t*>(ring + 20);
                 if (static_cast<uint32_t>(write - read) > 256) { Log("invalid ring counters"); break; }
                 if (write != read) {
-                    MemoryBarrier(); volatile unsigned char* entry = ring + 64 + (read % 256) * 32;
-                    uint32_t type = *reinterpret_cast<volatile uint32_t*>(entry);
-                    uint64_t sim = *reinterpret_cast<volatile uint64_t*>(entry+4);
-                    uint64_t actor = *reinterpret_cast<volatile uint64_t*>(entry+12);
-                    uint64_t target = *reinterpret_cast<volatile uint64_t*>(entry+20);
-                    sprintf_s(line, "EVENT %s %lu %lu %llu %llu %llu\n", session, read, type, sim, actor, target);
-                    sprintf_s(expected, "ACK %s %lu\n", session, read);
-                    if (!SendLine(s, line) || !ReadLine(s, response, sizeof(response), ring) || strcmp(response, expected)) break;
-                    MemoryBarrier(); *reinterpret_cast<volatile uint32_t*>(ring+20) = read + 1;
-                }
-                // A single inbound mailbox is acknowledged after copying; game
-                // application is a separate operation on the simulator thread.
-                if (ring[8300] == 0) {
-                    if (!SendLine(s, "POLL\n") || !ReadLine(s, response, sizeof(response), ring)) break;
-                    if (strcmp(response, "NONE\n")) {
-                        char source[64] = {}; unsigned long sequence = 0, type = 0;
-                        unsigned long long sim = 0, actor = 0, target = 0;
-                        if (sscanf_s(response, "MSG %63s %lu %lu %llu %llu %llu", source, static_cast<unsigned>(sizeof(source)), &sequence, &type, &sim, &actor, &target) != 6) break;
-                        // Only the relay can originate this control frame. The
-                        // relay rejects publication of this type by any client.
-                        if (!RelayControlOriginValid(type, source, target)) { Log("invalid relay control origin"); break; }
-                        *reinterpret_cast<volatile uint32_t*>(ring+8304) = type;
-                        *reinterpret_cast<volatile uint64_t*>(ring+8308) = sim;
-                        *reinterpret_cast<volatile uint64_t*>(ring+8316) = actor;
-                        *reinterpret_cast<volatile uint64_t*>(ring+8324) = target;
-                        MemoryBarrier(); ring[8300] = 2;
-                        sprintf_s(line, "DELACK %s %lu\n", source, sequence);
-                        if (!SendLine(s, line) || !ReadLine(s, response, sizeof(response), ring) || strcmp(response, "DELIVERED\n")) break;
+                    // One remote round trip per frame cannot keep up with the
+                    // simulator over a tunnel. Send a bounded FIFO batch, then
+                    // advance the ring only for individually confirmed ACKs.
+                    const uint32_t count = (write - read) < 8 ? write - read : 8;
+                    char batch[8192] = {};
+                    size_t used = 0;
+                    MemoryBarrier();
+                    bool valid = true;
+                    for (uint32_t offset = 0; offset < count; ++offset) {
+                        const uint32_t sequence = read + offset;
+                        volatile unsigned char* entry = ring + 64 + (sequence % 256) * 32;
+                        const uint32_t type = *reinterpret_cast<volatile uint32_t*>(entry);
+                        const uint64_t sim = *reinterpret_cast<volatile uint64_t*>(entry+4);
+                        const uint64_t actor = *reinterpret_cast<volatile uint64_t*>(entry+12);
+                        const uint64_t target = *reinterpret_cast<volatile uint64_t*>(entry+20);
+                        const int length = sprintf_s(batch + used, sizeof(batch) - used,
+                            "EVENT %s %lu %lu %llu %llu %llu\n", session, sequence, type, sim, actor, target);
+                        if (length <= 0) { valid = false; break; }
+                        used += static_cast<size_t>(length);
                     }
+                    if (!valid || !SendLine(s, batch)) break;
+                    for (uint32_t offset = 0; offset < count; ++offset) {
+                        const uint32_t sequence = read + offset;
+                        sprintf_s(expected, "ACK %s %lu\n", session, sequence);
+                        if (!ReadLine(s, response, sizeof(response), ring) || strcmp(response, expected)) {valid = false; break;}
+                        MemoryBarrier(); *reinterpret_cast<volatile uint32_t*>(ring+20) = sequence + 1;
+                    }
+                    if (!valid) break;
                 }
                 ServicePause(ring, 30);
             }
@@ -743,7 +769,8 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
         const wchar_t* name = wcsrchr(path, L'\\'); name = name ? name + 1 : path;
         if (!_wcsicmp(name, L"TS3W.exe")) {
             wchar_t baseOnly[8] = {};
-            if (MultiplayerRequested() && GetEnvironmentVariableW(L"TS3_MP_BASE_ONLY", baseOnly, 8) == 1 && baseOnly[0] == L'1')
+            if ((MultiplayerRequested() || BaselinePreparationRequested()) &&
+                GetEnvironmentVariableW(L"TS3_MP_BASE_ONLY", baseOnly, 8) == 1 && baseOnly[0] == L'1')
                 baseGameFilterFailed = !TS3BaseGame::Install(GetModuleHandleW(nullptr));
             ConfigureProfileIsolation();
             HANDLE t = CreateThread(nullptr, 0, Worker, nullptr, 0, nullptr); if (t) CloseHandle(t);

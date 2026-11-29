@@ -21,6 +21,15 @@ test('missing policy keys remain inside Options rather than another INI section'
   assert.match(result, /\[Other\]\ncustom = unchanged\n$/);
 });
 
+test('graphical launcher forces fullscreen only in its temporary profile', () => {
+  const original = '[Options]\nfullscreen = 0\nsimwhileminimized = 0\n';
+  const fullscreen = applyPolicyText(original, {fullscreen: true});
+  assert.equal(parseOptions(fullscreen).get('fullscreen'), '1');
+  assert.equal(parseOptions(fullscreen).get('simwhileminimized'), '1');
+  assert.equal(validatePolicyText(fullscreen, {fullscreen: true}), true);
+  assert.equal(parseOptions(applyPolicyText(original)).get('fullscreen'), '0');
+});
+
 test('invalid or duplicated profile values fail before a mutation', () => {
   assert.throws(() => applyPolicyText('[Options]\nEnableAging = 0\nenableaging = 1\n'), /duplicada/);
   assert.throws(() => applyPolicyText('mastervolume = 0.5\n'), /Options/);

@@ -3,6 +3,8 @@ Permanent rule: act quickly, avoid overengineering, reuse what exists and valida
 
 # Useful options for The Sims 3 multiplayer
 
+Historical argument survey from 30 October 2026. Sections below describe what was applied or pending at that date; they are not the current launch command or profile architecture. See [README.md](README.md) and `tools/game-startup.js` for the active `/2` startup.
+
 Revision 10/30/2026 from [ARGUMENTS-TS3W.md](TS3W-ARGUMENTS.md), IL extracted from the game and current implementation of the mod. Arguments help prepare the session; Transport and state enforcement remain the responsibility of multiplayer.
 
 ## What has already been applied
@@ -67,12 +69,15 @@ These options were separated from the already active set. The decision considers
 | `-tutorial:off` | Avoid local cues that interrupt or divert the test flow. | Simple candidate for the multiplayer profile. `Tutorialette.AreTutorialTipsEnabled`, `0x0601060E`, interprets `on/off`. Not yet applied. |
 | `-tutorialIntro:off` | Treat the initial tutorial as completed and avoid its entry sequence. | Candidate next to the previous one. `IntroTutorial.get_Completed`, `0x06011454`, returns true for `off`. There is an option to remove opening videos. Not yet applied. |
 | `-SimWhileMinimized:true` | Avoid clock blocking caused by the examined minimization event. | Confirmed static string: `IsIconic` → event `0x1EE1008` → blocking mask 2. The value true prevents adding this mask. Other reasons for pause remain valid. Prioritize tick/queue testing with a minimized window; not yet applied or validated in execution. |
+
 | `-autonomy:off` | Reduce autonomous decisions before/after certain startup branches. | Redundant as main solution: the mod already turns off Sims and pets when loading. The argument interferes with more branches of AutonomyManager; Maintain current explicit control until distinguishing player Sims, NPCs, and host. |
 | `-SimulatorRandomSeed:N` | Reproduce certain test sequences and investigate divergence. | Diagnostic tool. The same seed does not guarantee the same number/order of random calls, clock or task schedule. Do not use as a synchronization substitute. Reader `0xD7766D`. |
 | `-nosound` or `-nomusic` | Avoid duplicate audio when testing with two windows on the same PC. | Local option per instance. It is not a network requirement; was not imposed on the two players. Readers `0x867184` / `0x865BD2`. |
 | `-r:1280x720` | Standardize captures and reduce rendering costs in local tests. | Visual adjustment by machine. The native parser uses `%ux%u` in `0xECB1AA`. The window organizer and overlay projection must remain consistent with the actual size. |
 | `-hideTNS` | Reduce local notifications in debug captures. | Optional for diagnosis. It also suppresses useful warnings; It's not standard multiplayer. `NotificationManager::.ctor`, `0x06000B6F`. |
 | `-ForceShowSaveDialog` | Observe/control the explicit choice of name in a save test. | Diagnosis. It does not resolve which instance is authorized to save. `OptionsModel.SaveGameSynchronous`, `0x0600C6FC`. |
+
+The graphical WebView2 launcher requests fullscreen through the disposable profile and omits `-w`; command-line test launchers retain `-w`. Both paths pass `-SimWhileMinimized:true`. This is wired and covered by argument/profile tests, but an in-game test is still required to establish that changing focus never pauses the simulation.
 
 ## Options that get in the way if they are turned on indiscriminately
 

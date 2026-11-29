@@ -3,7 +3,7 @@ Permanent rule: agility without overengineering, reuse what exists and validate 
 
 # Temporary documents for each start
 
-Post performance update: [MULTIPLAYER-PERFORMANCE.md](MULTIPLAYER-PERFORMANCE.md) records current hashes; The hashes in the validation below preserve the original step of the temporary profiles.
+The profile design below remains the active approach. Hashes and test counts in the dated validation section describe the original implementation, not the latest build; use the release manifests for current distributable hashes. [MULTIPLAYER-PERFORMANCE.md](MULTIPLAYER-PERFORMANCE.md) records a later dated optimization round.
 
 Implemented on 11/01/2026. The official local peer, online client, restart, and reconnect shortcuts use a new per-process folder in `%LOCALAPPDATA%/TS3Multiplayer/runtime/<UUID>/Documents`. If LOCALAPPDATA is missing, use the system temporary folder. The personal profile and the old second profile are only sources of preferences and stable identifiers.
 
@@ -35,4 +35,4 @@ The server calculates a clean canonical fingerprint without consulting personal 
 
 They passed 37 checks for the clean profile, 10 for the launcher with simulated process, 12 for real JOIN/download with two runtimes and Mods/CC in personal sources, 35 for reconnection between different folders, 8 for compatibility, 27 for the client and 586 for the network set. The bridge compiled and passed legacy tests with 28 new redirect/mutex/visible failure checks. No games were opened in this round.
 
-Package preserved: `c77771fbfe83032dc90d5c458697611a50a8768bef571057c3b67750bb1a902b`. Current bridge: `5681cc0aad8c826b9ece5fcb596bf6c53029cbb63f3a5fde39d44008c9c39e6a`. Update prepared for the next start. The first test of this policy should use `New-Multiplayer-Session.cmd`, as the content mode has changed. Actual validation on TS3 remains pending; The simulated test does not prove all dynamic access to folders by the engine.
+Hashes from this 1 November round: package `c77771fbfe83032dc90d5c458697611a50a8768bef571057c3b67750bb1a902b`; bridge `5681cc0aad8c826b9ece5fcb596bf6c53029cbb63f3a5fde39d44008c9c39e6a`. At that date, the first TS3 test of this policy was pending. Later two-instance `/2` tests ran with clean profiles; see [README.md](README.md) and [DIRECT-LINK-TEST.md](DIRECT-LINK-TEST.md). These tests do not prove every dynamic folder access by the engine.

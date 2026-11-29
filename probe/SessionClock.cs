@@ -60,8 +60,10 @@ namespace TS3MultiplayerObservation
         private static void OnSessionGameSpeedChanged(Sims3.SimIFace.Gameflow.GameSpeed speed, bool locked)
         {
             if (!sSessionClockStarted || !PlayerModeEnabled || sSessionSpeedApplying) return;
-            // The callback can originate from UI. The network pump runs our
-            // correction and authoritative clock probes on the simulator thread.
+            // The game can restore the save's Pause after world load. A paused
+            // simulator cannot execute the queued network pump, so release it
+            // in this callback before scheduling simulator work.
+            if (speed == Sims3.SimIFace.Gameflow.GameSpeed.Pause) LockSessionSpeed();
             if (speed != Sims3.SimIFace.Gameflow.GameSpeed.Normal || !locked) ScheduleNetworkPump();
         }
 
@@ -237,14 +239,21 @@ namespace TS3MultiplayerObservation
 
         private static void LockSessionSpeed()
         {
-            if (!sSessionClockStarted || !PlayerModeEnabled || !sPlayerSelected || !GameStates.IsLiveState) return;
+            if (!sSessionClockStarted || !PlayerModeEnabled || !GameStates.IsLiveState) return;
             if (sSessionSpeedApplying) return;
             sSessionSpeedApplying = true;
             try
             {
-                // Respect a lock owned by a modal or another non-player system.
-                // GameStates changes its own speed during loads/CAS; we do not
-                // bypass those locks through SetGameSpeedContext.GameStates.
+                // A base save may persist Pause. Once Live mode is active, its
+                // inherited pause must not stall bootstrap and clock probes.
+                // Other locks still belong to GameStates or modal systems.
+                if (Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause &&
+                    Sims3.Gameplay.Gameflow.GameSpeedLocked &&
+                    Sims3.Gameplay.Gameflow.sPersistedGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause)
+                {
+                    Sims3.Gameplay.Gameflow.JustUnlockGameSpeed();
+                    Log("session released persisted baseline pause");
+                }
                 if (Sims3.Gameplay.Gameflow.CurrentGameSpeed != Sims3.SimIFace.Gameflow.GameSpeed.Normal)
                 {
                     if (Sims3.Gameplay.Gameflow.GameSpeedLocked) return;
@@ -252,6 +261,7 @@ namespace TS3MultiplayerObservation
                         Sims3.Gameplay.Gameflow.SetGameSpeedContext.Automation);
                 }
                 if (Sims3.Gameplay.Gameflow.CurrentGameSpeed != Sims3.SimIFace.Gameflow.GameSpeed.Normal) return;
+                if (!sPlayerSelected) return;
                 if (!Sims3.Gameplay.Gameflow.GameSpeedLocked)
                 {
                     // This API sets the engine lock and notifies the UI with

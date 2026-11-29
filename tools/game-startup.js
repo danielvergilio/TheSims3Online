@@ -14,10 +14,10 @@ function resolveSave(documents, configured = process.env.TS3_AUTOLOAD_SAVE) {
   return name;
 }
 
-function gameArguments(save) {
+function gameArguments(save, {windowed = true} = {}) {
   // Keep EA's own argument quoting by selecting windowsVerbatimArguments in spawn.
   // This is a presence switch: ':false' would still suppress initial story progression.
-  return ['-w', '-disablestoryprogression', '-SimWhileMinimized:true', '-tutorial:off', '-tutorialIntro:off', '-enableLifeEvents:false', '-enableLifeEventSharing:false', `-worldFile:"${save}"`];
+  return [...(windowed ? ['-w'] : []), '-disablestoryprogression', '-SimWhileMinimized:true', '-tutorial:off', '-tutorialIntro:off', '-enableLifeEvents:false', '-enableLifeEventSharing:false', `-worldFile:"${save}"`];
 }
 
 function gameEnvironment(extra = {}) {

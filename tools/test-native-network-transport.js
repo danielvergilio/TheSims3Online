@@ -15,8 +15,8 @@ const bytes = Buffer.alloc(131089); for (let i = 0; i < bytes.length; ++i) bytes
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'ts3-native-network-'));
 const session = path.join(cache, 'private-client', 'same-server-session'); fs.mkdirSync(session, { recursive: true });
-const stored = new Map([['player-2.package', bytes]]);
-let uploads = 0, heartbeats = 0, redirected = 0;
+const stored = new Map([['player-2.package', bytes], ['actions/retry-download.wire', bytes]]);
+let uploads = 0, heartbeats = 0, redirected = 0, retryUploads = 0, retryDownloads = 0;
 const server = http.createServer(async (request, response) => {
   if (request.headers.authorization !== `Bearer ${token}`) { response.writeHead(401).end(); return; }
   assert.ok(request.url.startsWith('/rooms/native-room/artifacts/'));
@@ -25,11 +25,13 @@ const server = http.createServer(async (request, response) => {
   if (key === 'stolen') { ++redirected; response.writeHead(500).end(); return; }
   if (key === 'actions/too-large.wire') { response.writeHead(200, { 'Content-Length': 4 * 1024 * 1024 + 1, 'X-Content-SHA256': '0'.repeat(64) }).end(); return; }
   if (key === 'actions/bad-sha.wire') { const value = Buffer.from('corrupt'); response.writeHead(200, { 'Content-Length': value.length, 'X-Content-SHA256': '0'.repeat(64) }).end(value); return; }
+  if (key === 'actions/retry-download.wire' && ++retryDownloads === 1) { response.writeHead(502).end(); return; }
   if (request.method === 'PUT') {
     const chunks = []; for await (const chunk of request) chunks.push(chunk);
     const value = Buffer.concat(chunks); assert.equal(request.headers['x-content-sha256'], digest(value)); assert.deepEqual(value, bytes);
     if (stored.has(key)) assert.deepEqual(stored.get(key), value);
     stored.set(key, value); ++uploads;
+    if (key === 'actions/retry-upload.wire') { ++retryUploads; response.writeHead(retryUploads === 1 ? 502 : 200).end(); return; }
     if (uploads === 1) await new Promise(resolve => setTimeout(resolve, 1100));
     response.writeHead(201).end(); return;
   }
@@ -62,7 +64,8 @@ async function run() {
       const timeout = setTimeout(() => { process.kill(); reject(Error('Native transport harness exceeded30s')); }, 30000);
       process.once('error', reject); process.once('exit', code => { clearTimeout(timeout); resolve(code); });
     });
-    assert.equal(result, 0); assert.equal(uploads, 2); assert.ok(heartbeats >= 10); assert.equal(redirected, 0);
+    assert.equal(result, 0); assert.equal(uploads, 4); assert.equal(retryUploads, 2); assert.equal(retryDownloads, 2);
+    assert.ok(heartbeats >= 10); assert.equal(redirected, 0);
     assert.deepEqual(fs.readFileSync(path.join(session, 'player-2.package')), bytes);
     console.log(`Native HTTP fixture: ${heartbeats} heartbeats during slow upload; SHA256/raw package exact; no external cache access.`);
   } finally { await Promise.all([new Promise(resolve => server.close(resolve)), new Promise(resolve => relay.close(resolve))]); }

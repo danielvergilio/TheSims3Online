@@ -21,6 +21,33 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
   const retiredSlots = new Set();
   let controlSequence = 0;
   let positionAuthority = null;
+  function deliveryQueue(peer, event, session) {
+    // The author needs its checkpoint echo before it can issue commands, and
+    // needs its committed command echo before it can execute that command.
+    // Keep both confirmations ahead of routine peer snapshots and journals.
+    if (!authority) return peer.queue;
+    if ((event.eventType === 0xffffffb0 || event.eventType === 0xffffffc7) && event.source === session)
+      return peer.control;
+    // A3 establishes the inventory generation consumed by B0. Keep these
+    // frames and lifecycle B1 in sender order, ahead of routine observations.
+    return event.eventType === 0xffffffa3 || event.eventType === 0xffffffb0 || event.eventType === 0xffffffb1
+      ? peer.critical : peer.queue;
+  }
+  function enqueue(peer, event, session) {
+    const queue = deliveryQueue(peer, event, session);
+    if (queue.includes(event)) return;
+    if (queue === peer.queue && (event.eventType === 0xffffffa0 || event.eventType === 0xffffffb2 || event.eventType === 0xffffffc7)) {
+      // Position snapshots, absolute funds and peer checkpoint notices
+      // supersede older values for the same Sim. Preserve an offered frame until its
+      // DELACK so the wire protocol remains consistent.
+      for (let index = queue.length - 1; index >= 0; --index)
+        if (queue[index] !== peer.delivery?.item && queue[index].sim === event.sim &&
+            (event.eventType === 0xffffffa0 ? PlayerStateFrames.has(queue[index].eventType) : queue[index].eventType === event.eventType))
+          queue.splice(index, 1);
+    }
+    if (queue === peer.control) queue.splice(peer.delivery?.queue === queue ? 1 : 0, 0, event);
+    else queue.push(event);
+  }
   const server = net.createServer(socket => {
     socket.setEncoding('utf8');
     let buffer = '', session = null, closeReason = null, identity = null;
@@ -56,7 +83,7 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
               .filter(owner => owner.session !== session)
               .flatMap(owner => [owner.announcement, owner.position, owner.inventory, owner.funds, owner.relationships].filter(Boolean));
             if (authority?.replay) replay.push(...authority.replay(session));
-            peer = { queue: [], replay, control: [], delivery: null, last: null, socket: null };
+            peer = { queue: [], replay, control: [], critical: [], delivery: null, last: null, socket: null };
             peers.set(session, peer);
           }
           if (peer.socket && peer.socket !== socket) peer.socket.destroy();
@@ -125,7 +152,10 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
           // Keep acquired backlog for reconnects, but do not accumulate new work
           // for offline sessions: abandoned sessions must not stall live players.
           const targets = route ? [...peers.entries()].filter(([id, target]) => (id !== session || decision.echo) && target.socket && !target.socket.destroyed) : [];
-          if (targets.some(([, target]) => target.queue.length >= queueLimit)) { socket.write('BUSY\n'); continue; }
+          if (targets.some(([id, target]) => deliveryQueue(target, event, id).length >= queueLimit)) {
+            onReject({session, reason: 'delivery-queue-full', eventType: kind});
+            socket.write('BUSY\n'); continue;
+          }
           if (authority?.accepted) {
             try { authority.accepted(event, decision, route, targets.map(([id]) => id)); }
             catch { return reject('authority-commit-failed', fields); }
@@ -142,21 +172,21 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
             });
           } else if (kind === PositionSnapshot && owner?.session === session) owner.position = event;
           else if (snapshotName && owner?.session === session) owner[snapshotName] = event;
-          for (const [, target] of targets) target.queue.push(event);
+          for (const [id, target] of targets) enqueue(target, event, id);
           peer.last = seq;
           onEvent(event, targets.length);
           socket.write(`ACK ${session} ${seq}\n`);
         } else if (session && fields.length === 1 && fields[0] === 'POLL') {
           const peer = peers.get(session);
           if (!peer.delivery) {
-            const queue = peer.control.length ? peer.control : peer.replay.length ? peer.replay : peer.queue;
+            const queue = peer.control.length ? peer.control : peer.critical.length ? peer.critical : peer.replay.length ? peer.replay : peer.queue;
             if (queue.length) peer.delivery = {item: queue[0], queue};
           }
           const item = peer.delivery?.item;
           socket.write(item ? `MSG ${item.source} ${item.sequence} ${item.eventType} ${item.sim} ${item.actor} ${item.target}\n` : 'NONE\n');
         } else if (session && fields.length === 3 && fields[0] === 'DELACK') {
           const peer = peers.get(session);
-          const queue = peer.delivery?.queue || (peer.control.length ? peer.control : peer.replay.length ? peer.replay : peer.queue);
+          const queue = peer.delivery?.queue || (peer.control.length ? peer.control : peer.critical.length ? peer.critical : peer.replay.length ? peer.replay : peer.queue);
           const item = peer.delivery?.item || queue[0];
           if (!item || item.source !== fields[1] || String(item.sequence) !== fields[2]) return reject('invalid-delivery-ack', fields);
           if (queue[0] === item) queue.shift();
@@ -177,7 +207,7 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
           if (otherSession === session || !peer.socket || peer.socket.destroyed) continue;
           // Keep an already offered frame until DELACK. Other stale actor data
           // must not resurrect the Sim after the high-priority departure.
-          for (const queue of [peer.replay, peer.queue]) {
+          for (const queue of [peer.replay, peer.queue, peer.critical]) {
             for (let index = queue.length - 1; index >= 0; --index)
               if (queue[index].sim === sim && queue[index] !== peer.delivery?.item) queue.splice(index, 1);
           }
@@ -201,22 +231,32 @@ function createRelay({ port = 47637, host = '127.0.0.1', queueLimit = 1024, auth
   function emitControl(eventType, sim, actor, target, {sessions, priority = true} = {}) {
     const event = {source: '0-0', sequence: controlSequence++ >>> 0, eventType, sim: String(sim), actor: String(actor), target: String(target)};
     for (const [session, peer] of peers) if ((!sessions || sessions.includes(session)) && peer.socket && !peer.socket.destroyed) {
-      const queue = priority ? peer.control : peer.queue;
+      // The recurring world clock must wait behind action/inventory commits.
+      // With public-tunnel latency, keeping it in the control queue can starve
+      // those commits forever even though each old clock is coalesced.
+      const clock = eventType === 0xffffffc2;
+      const queue = priority && !clock ? peer.control : peer.queue;
+      if (priority && eventType === 0xffffffc2)
+        for (let index = queue.length - 1; index >= 0; --index)
+          if (queue[index].eventType === eventType && queue[index].sim === String(sim) && queue[index] !== peer.delivery?.item)
+            queue.splice(index, 1);
       if (queue.length >= queueLimit) {peer.socket.destroy(); continue;}
-      queue.push(event);
+      if (clock) queue.splice(peer.delivery?.queue === queue ? 1 : 0, 0, event);
+      else queue.push(event);
     }
     return event;
   }
   function deliver(event, sessions) {
     for (const session of sessions) {
       const peer = peers.get(session); if (!peer?.socket || peer.socket.destroyed) continue;
-      if (peer.queue.length >= queueLimit) throw Error('committed-delivery-queue-full');
-      peer.queue.push(event);
+      const queue = deliveryQueue(peer, event, session);
+      if (!queue.includes(event) && queue.length >= queueLimit) throw Error('committed-delivery-queue-full');
+      enqueue(peer, event, session);
     }
   }
   function reactivate(sim) {
     sim = String(sim); retiredSlots.delete(sim); playerOwners.delete(sim);
-    for (const peer of peers.values()) for (const queue of [peer.queue, peer.replay, peer.control])
+    for (const peer of peers.values()) for (const queue of [peer.queue, peer.replay, peer.control, peer.critical])
       for (let index = queue.length - 1; index >= 0; --index)
         if (queue[index].sim === sim && queue[index] !== peer.delivery?.item) queue.splice(index, 1);
   }

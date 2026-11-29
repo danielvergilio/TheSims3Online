@@ -69,6 +69,8 @@ async function run() {
   try {
     check((await http('/status')).json.protocol, PROTOCOL);
     check((await http('/rooms/test/world/manifest')).status, 401);
+    for (const invalidName of ['A', 'A  B', ' A', 'Admin;shutdown', '<script>', 'User\nX', 'User\u202eX', 'A'.repeat(25)])
+      check((await join(invalidName)).status, 400);
     const a = (await join('Alice')).json, b = (await join('Bob')).json;
     check(a.incarnation, 1); check(a.slot, 1); check(b.slot, 2); check(a.playerId === b.playerId, false);
     check(a.resumeKey.length, 64); check(a.sessionId, b.sessionId);

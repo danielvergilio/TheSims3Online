@@ -208,34 +208,42 @@ namespace TS3MultiplayerObservation
             if (MultiplayerSessionFailed) return;
             PublishWireCancellations();
             if (MultiplayerSessionFailed) return;
-            if (sWireOutgoing.Count == 0) return;
-            PendingWireAction action = sWireOutgoing.Peek();
-            InteractionInstance original;
-            if (IsWireActionStopped(action.SimId, action.SourceId) ||
-                (sWireLocalActions.TryGetValue(action.SourceId, out original) && original != null && original.Cancelled))
+            // A queued interaction may not have reached its inventory baseline
+            // yet. A later interaction can already be at its entry gate waiting
+            // for its own B0 commit. Let that ready command pass the unprepared
+            // one, or both the queue and the simulator task wait indefinitely.
+            PendingWireAction action = null;
+            int pending = sWireOutgoing.Count;
+            for (int index = 0; index < pending; ++index)
             {
-                sWireOutgoing.Dequeue();
-                AbandonWireTransport(action.SimId, action.SourceId);
-                Log("rich command abandoned-before-send sim=" + action.SimId + " id=" + action.SourceId);
-                return;
+                PendingWireAction candidate = sWireOutgoing.Dequeue();
+                InteractionInstance queued;
+                if (IsWireActionStopped(candidate.SimId, candidate.SourceId) ||
+                    (sWireLocalActions.TryGetValue(candidate.SourceId, out queued) && queued != null && queued.Cancelled))
+                {
+                    AbandonWireTransport(candidate.SimId, candidate.SourceId);
+                    Log("rich command abandoned-before-send sim=" + candidate.SimId + " id=" + candidate.SourceId);
+                }
+                else if (action == null && CanSendNetworkInventoryCommand(candidate.SimId, candidate.SourceId)) action = candidate;
+                else sWireOutgoing.Enqueue(candidate);
             }
-            if (!CanSendNetworkInventoryCommand(action.SimId, action.SourceId)) return;
+            if (action == null) return;
             try
             {
+                InteractionInstance original;
                 sWireLocalActions.TryGetValue(action.SourceId, out original);
                 PrepareWireResourceClaims(action, original);
                 WriteInteractionPayloadFile(InteractionPayloadPath(action.SimId, action.SourceId), action.Payload);
                 if (PlayerNetworkTransportEnabled)
                     WriteInteractionPayloadFile(sPlayerSessionDirectory + "\\actions\\" + action.SimId + "-" + action.SourceId + ".claims", action.Claims);
-                if (!PublishShared(RichInteractionCommand, action.SimId, action.SourceId, WireHash(action.Payload))) return;
-                sWireOutgoing.Dequeue();
+                if (!PublishShared(RichInteractionCommand, action.SimId, action.SourceId, WireHash(action.Payload)))
+                { sWireOutgoing.Enqueue(action); return; }
                 sWireTransmitted[action.SourceId] = true;
                 Log("rich command sent sim=" + action.SimId + " id=" + action.SourceId + " bytes=" + action.Payload.Length);
             }
             catch (Exception ex)
             {
                 Log("rich send error sim=" + action.SimId + " id=" + action.SourceId + " attempt=" + (++action.Attempts) + " " + ex.GetType().Name + " " + ex.Message);
-                sWireOutgoing.Dequeue();
                 AbandonWireTransport(action.SimId, action.SourceId);
                 FailMultiplayerSession("COMMAND_SEND_IO", "Falha ao enviar interacao " + action.SourceId + ": " + ex.GetType().Name + ": " + ex.Message);
             }

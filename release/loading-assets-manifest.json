@@ -2,18 +2,23 @@
   "files": [
     {
       "file": "assets/loading-screen.png",
-      "bytes": 2237588,
-      "sha256": "f90241d2170a5079e319465d39c003fbb02b91c62cda2b61291b144183d4b45c"
+      "bytes": 2101575,
+      "sha256": "9c6a3919d1e48d7ba62d4254a4b968fe5444438c13c25342060eac27d327e831"
     },
     {
       "file": "release/TS3MultiplayerLoadingScreen.package",
-      "bytes": 2412713,
-      "sha256": "50a105749761adfdfa1031a5d0d2b17e4fac358ee3439b5288cddc8874a7d744"
+      "bytes": 2276700,
+      "sha256": "df9afb4dd2b447df963f892d86093318f0a14753f4355ae298c8b00345e40549"
     },
     {
       "file": "release/TS3MultiplayerLoadingText.package",
       "bytes": 991,
       "sha256": "d66349ec751d4618475df5324569b2d6f469f45b234ee988fc06c2a3fbf86004"
+    },
+    {
+      "file": "release/TS3MultiplayerLoadingMusic.package",
+      "bytes": 6952340,
+      "sha256": "0d119ad64e85918d10494015e13fd08a6acb1d6fc9ecf1bc1b617946746c670d"
     }
   ]
 }

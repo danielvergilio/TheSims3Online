@@ -5,7 +5,7 @@
   "gameExecutable": "C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3W.exe",
   "documents": null,
   "contentFiles": [],
-  "loadingMusicPackage": null,
+  "loadingMusicPackage": "release/TS3MultiplayerLoadingMusic.package",
   "loadingTextPackage": "release/TS3MultiplayerLoadingText.package",
   "loadingScreenPackage": "release/TS3MultiplayerLoadingScreen.package",
   "server": {

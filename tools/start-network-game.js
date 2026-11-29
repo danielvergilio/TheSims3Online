@@ -14,6 +14,7 @@ async function run() {
   await assertRuntimeInstalled(config, []);
   await ensureNetworkServer(config);
   const clients = [], runtimeProfile = createRuntimeProfile(identityDocuments, {
+    fullscreen: process.env.TS3_LAUNCHER_FULLSCREEN === '1',
     musicSource: config.loadingMusicPackage ? path.resolve(root, config.loadingMusicPackage) : null,
     textSource: config.loadingTextPackage ? path.resolve(root, config.loadingTextPackage) : null,
     screenSource: config.loadingScreenPackage ? path.resolve(root, config.loadingScreenPackage) : null,
@@ -21,7 +22,12 @@ async function run() {
   let cleanup;
   try {
     await assertRuntimeInstalled(config, [runtimeProfile.documents]);
-    const client = await prepareNetworkClient(config, {documents: runtimeProfile.documents, identityDocuments, newSession: process.argv.includes('--new-session')}); clients.push(client);
+    const client = await prepareNetworkClient(config, {documents: runtimeProfile.documents, identityDocuments,
+      newSession: process.argv.includes('--new-session'),
+      // The graphical launcher never imports a world supplied by an unknown host.
+      // Match the server manifest against the bundled baseline before copying it.
+      localWorldDirectory: process.env.TS3_LAUNCHER_FULLSCREEN === '1' ?
+        path.join(root, 'artifacts/baselines/Sunset Valley.sims3') : null}); clients.push(client);
     console.log(`Sala ${config.room}, jogador ${client.identity.slot}, conexao ${client.identity.incarnation}; ${client.identity.restoring ? 'restaurando ultimo estado confirmado' : 'novo jogador'}.`);
     const game = launchClient(config, client, {runtimeProfile});
     cleanup = game.done.finally(() => finishRuntimeProfile(client, runtimeProfile)); cleanup.catch(() => {});

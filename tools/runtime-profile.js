@@ -39,7 +39,7 @@ function noTreeLinks(directory) {
 }
 
 function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__dirname, '../artifacts/TS3MultiplayerObservation-v35.package'),
-  musicSource = null, textSource = null, screenSource = null,
+  musicSource = null, textSource = null, screenSource = null, fullscreen = false,
   runtimeRoot = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'TS3Multiplayer/runtime')} = {}) {
   sourceDocuments = path.resolve(sourceDocuments); runtimeRoot = path.resolve(runtimeRoot); packageSource = path.resolve(packageSource);
   if (musicSource) musicSource = path.resolve(musicSource);
@@ -63,7 +63,7 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
   noLinks(sourceOptions);
   let options = '[Options]\r\n';
   if (fs.existsSync(sourceOptions)) {regularFile(sourceOptions, 1024 * 1024); options = fs.readFileSync(sourceOptions, 'utf8');}
-  options = applyPolicyText(options);
+  options = applyPolicyText(options, {fullscreen});
   fs.mkdirSync(runtimeRoot, {recursive: true});
   const id = crypto.randomUUID(), directory = path.join(runtimeRoot, id);
   const documents = path.join(directory, 'Documents'), gameDirectory = path.join(documents, 'Electronic Arts/The Sims 3');
@@ -98,7 +98,7 @@ function createRuntimeProfile(sourceDocuments, {packageSource = path.resolve(__d
     }
     const runtimeOptions = path.join(gameDirectory, 'Options.ini');
     regularFile(runtimeOptions, 1024 * 1024);
-    validatePolicyText(fs.readFileSync(runtimeOptions, 'utf8'));
+    validatePolicyText(fs.readFileSync(runtimeOptions, 'utf8'), {fullscreen});
     const resource = path.join(gameDirectory, 'Mods/Resource.cfg');
     regularFile(resource, 1024);
     if (fs.readFileSync(resource, 'utf8') !== resourceConfig) throw Error('Resource.cfg do perfil temporario alterado.');

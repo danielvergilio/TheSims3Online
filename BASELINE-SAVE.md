@@ -8,6 +8,6 @@ This save was created from a new Sunset Valley game in a disposable Documents pr
 node .\scripts\check-public-baseline.js
 ```
 
-A local server test delivered and verified all five files in two separate client caches. **This exact save has not yet passed a real multiplayer game-load test.** The cleanup and transfer do not establish gameplay, FPS, or permanent suppression of every NPC path. The runtime sweep remains active. Each player still needs their own supported copy of The Sims 3.
+A local server test delivered and verified all five files in two separate client caches. Later, the two-process same-PC test used the configured included save and reached the shared world through the `/2` server, with one client using the temporary public tunnel. This verifies loading in that test setup, not a full clean-clone installation, long-session gameplay, FPS, or permanent suppression of every NPC path. The runtime sweep remains active. Each player still needs their own supported copy of The Sims 3. See [DIRECT-LINK-TEST.md](DIRECT-LINK-TEST.md).
 
 To use another world, set `server.worldDirectory` to a `.sims3` save with two free residential lots and start a new session. Do not upload additional saves without reviewing their contents and permission to distribute them.

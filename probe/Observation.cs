@@ -225,6 +225,7 @@ namespace TS3MultiplayerObservation
             if (MultiplayerWorldQuitting || MultiplayerSessionFailed) return;
             try
             {
+                StartBaselinePreparation();
                 SchedulePlayerBootstrap();
                 if (MultiplayerSessionFailed) return;
                 if (PlayerModeEnabled) { ApplySessionPolicy(); LogSessionPolicy(); }
@@ -298,6 +299,7 @@ namespace TS3MultiplayerObservation
         {
             SetMultiplayerWorldState(2);
             StopNetworkPump();
+            StopBaselinePreparation();
             ResetPlayerBootstrap();
             DetachInteractionQueues();
             UnsubscribeUiTick();
@@ -559,6 +561,12 @@ namespace TS3MultiplayerObservation
         private static void OnUiTick(WindowBase sender, UIEventArgs args)
         {
             if (MultiplayerSessionFailed) { PublishPendingMultiplayerFailure(); return; }
+            // The engine can restore Pause after the world-load callback. A
+            // paused simulator cannot run the queued correction task, so the
+            // live UI tick must release that inherited speed first.
+            if (sSessionClockStarted && PlayerModeEnabled &&
+                Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause)
+                LockSessionSpeed();
             ++sUiTickCount;
             // Transport and queue observation must not wait for a game-minute
             // alarm. Game mutations still run only on a simulator task.

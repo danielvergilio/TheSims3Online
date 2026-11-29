@@ -3,6 +3,8 @@ Permanent rule: act quickly, avoid overengineering, reuse what exists and valida
 
 # Native network probe
 
+Historical 28 October 2026 probe. The current game uses `native/ring_bridge.cpp` and the `/2` server described in [NETWORK-AND-SERVER.md](../NETWORK-AND-SERVER.md); this probe is not an installation or multiplayer entry point.
+
 This test loads an x86 library into The Sims 3 process and does a local TCP handshake. It doesn't synchronize the game, doesn't receive simulation commands and doesn't offer multiplayer yet.
 
 The actual test on 10/28/2026 loaded `TS3NetworkProbe.asi` into `TS3W.exe`, PID 4920, and logged `HANDSHAKE_OK`. Windows confirmed that the process loaded both `wininet.dll` from the game folder and the probe.

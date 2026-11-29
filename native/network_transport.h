@@ -246,14 +246,14 @@ inline bool RemainingTimeout(HINTERNET request, ULONGLONG deadline, DWORD& error
 
 // This function runs only on the dedicated artifact thread, never on the
 // heartbeat/event worker. Return2 is reserved for an authenticated remote404.
-inline uint32_t TransferArtifact(const Configuration& config, uint32_t operation, const std::wstring& requested, DWORD& error) {
+inline uint32_t TransferArtifactOnce(const Configuration& config, uint32_t operation, const std::wstring& requested,
+    ULONGLONG deadline, DWORD& error) {
     error = ERROR_SUCCESS; std::wstring local, key;
     if ((operation != 9 && operation != 10) || !ArtifactPath(config, requested, local, key)) { error = ERROR_ACCESS_DENIED; return 0; }
     if (operation == 10 && Cached(local)) return 1;
     const bool upload = operation == 9;
     const bool package = key.size() >= 8 && !_wcsicmp(key.c_str() + key.size() - 8, L".package");
     const DWORD limit = package ? 64 * 1024 * 1024 : 4 * 1024 * 1024;
-    const ULONGLONG deadline = GetTickCount64() + 60000;
     InternetHandle session(WinHttpOpen(L"TS3Multiplayer/1", WINHTTP_ACCESS_TYPE_NO_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0));
     if (!session.value || !WinHttpSetTimeouts(session.value, 5000, 5000, 15000, 15000)) { error = GetLastError(); return 0; }
     InternetHandle connection(WinHttpConnect(session.value, config.host.c_str(), config.httpPort, 0));
@@ -289,7 +289,11 @@ inline uint32_t TransferArtifact(const Configuration& config, uint32_t operation
     DWORD status = 0, statusBytes = sizeof(status);
     if (!WinHttpQueryHeaders(request.value, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &statusBytes, WINHTTP_NO_HEADER_INDEX)) { error = GetLastError(); return 0; }
     if (!upload && status == 404) return 2;
-    if (status != 200 && !(upload && status == 201)) { error = status == 401 || status == 403 ? ERROR_ACCESS_DENIED : ERROR_INVALID_DATA; return 0; }
+    if (status != 200 && !(upload && status == 201)) {
+        error = status == 401 || status == 403 ? ERROR_ACCESS_DENIED :
+            status == 502 || status == 503 || status == 504 ? ERROR_RETRY : ERROR_INVALID_DATA;
+        return 0;
+    }
     if (upload) { Remember(local, digest); return 1; }
     wchar_t expected[65] = {}; DWORD expectedBytes = sizeof(expected), lengthBytes = sizeof(length);
     if (!WinHttpQueryHeaders(request.value, WINHTTP_QUERY_CUSTOM, L"X-Content-SHA256", expected, &expectedBytes, WINHTTP_NO_HEADER_INDEX) || !Hex(expected) ||
@@ -323,5 +327,19 @@ inline uint32_t TransferArtifact(const Configuration& config, uint32_t operation
     }
     if (!success) { DeleteFileW(temporary.c_str()); return 0; }
     Remember(local, digest); return 1;
+}
+inline bool TransientArtifactError(DWORD error) {
+    return error == ERROR_RETRY || error == ERROR_WINHTTP_TIMEOUT || error == ERROR_WINHTTP_CONNECTION_ERROR ||
+        error == ERROR_WINHTTP_CANNOT_CONNECT || error == ERROR_WINHTTP_NAME_NOT_RESOLVED ||
+        error == ERROR_WINHTTP_RESEND_REQUEST || error == ERROR_WINHTTP_INVALID_SERVER_RESPONSE;
+}
+inline uint32_t TransferArtifact(const Configuration& config, uint32_t operation, const std::wstring& requested, DWORD& error) {
+    const ULONGLONG deadline = GetTickCount64() + 60000;
+    for (unsigned attempt = 0; attempt < 4; ++attempt) {
+        uint32_t result = TransferArtifactOnce(config, operation, requested, deadline, error);
+        if (result || !TransientArtifactError(error) || GetTickCount64() + 500 >= deadline || attempt == 3) return result;
+        Sleep(250 * (attempt + 1));
+    }
+    return 0;
 }
 }

@@ -2,8 +2,8 @@
   "files": [
     {
       "file": "release/TS3RingBridge.asi",
-      "bytes": 248832,
-      "sha256": "a2ac713430f7672eae3a7896552aaad46d7ef59ae3f0cda3ae25b17f9eb70451",
+      "bytes": 249856,
+      "sha256": "eed85aa0760e0d4490674637491b94e2116effe36fc25fda7e95ec552e8750d5",
       "source": "artifacts/native/TS3RingBridge.asi"
     },
     {

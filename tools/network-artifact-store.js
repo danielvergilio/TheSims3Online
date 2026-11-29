@@ -2,6 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {TextDecoder} = require('node:util');
+const {validatePlayerPackage} = require('./player-package-guard');
 
 const sha256 = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 function httpError(status, message) { return Object.assign(new Error(message), {status}); }
@@ -73,7 +74,7 @@ function artifactChecksum(key, bytes) {
   wireTokens(text);
   return wireHash(text);
 }
-function createArtifactStore(root, {maxBytes = 1024 * 1024 * 1024} = {}) {
+function createArtifactStore(root, {maxBytes = 1024 * 1024 * 1024, strictPackages = false} = {}) {
   root = path.resolve(root); fs.mkdirSync(root, {recursive: true});
   if (fs.lstatSync(root).isSymbolicLink()) throw httpError(400, 'storage-root-is-link');
   const entries = new Map(); let storedBytes = 0;
@@ -84,11 +85,12 @@ function createArtifactStore(root, {maxBytes = 1024 * 1024 * 1024} = {}) {
     const filename = containedPath(root, key), bytes = fs.readFileSync(filename);
     if (bytes.length !== record.size || sha256(bytes) !== record.sha256) throw Error('Stored artifact index integrity failed.');
     if (artifactChecksum(key, bytes) !== record.checksum) throw Error('Stored artifact checksum integrity failed.');
+    if (strictPackages && key.endsWith('.package')) validatePlayerPackage(bytes);
     entries.set(key, {...record, path: filename}); storedBytes += record.size;
   }
   function putInternal(key, bytes, expectedHash) {
     key = safeRelative(key);
-    const maximum = key.endsWith('.package') ? 64 * 1024 * 1024 : 4 * 1024 * 1024;
+    const maximum = key.endsWith('.package') ? (strictPackages ? 2 : 64) * 1024 * 1024 : 4 * 1024 * 1024;
     if (!bytes.length || bytes.length > maximum) throw httpError(413, 'artifact-size-limit');
     if (!/^[a-f0-9]{64}$/.test(expectedHash || '')) throw httpError(400, 'sha256-header-required');
     const hash = sha256(bytes);
@@ -100,6 +102,7 @@ function createArtifactStore(root, {maxBytes = 1024 * 1024 * 1024} = {}) {
     }
     if (storedBytes + bytes.length > maxBytes || entries.size >= 65536) throw httpError(507, 'room-storage-limit');
     const checksum = artifactChecksum(key, bytes);
+    if (strictPackages && key.endsWith('.package')) validatePlayerPackage(bytes);
     const target = containedPath(root, key); fs.mkdirSync(path.dirname(target), {recursive: true});
     // This store belongs to one server/session. Check/rename is synchronous,
     // so no HTTP request can expose a partially written committed artifact.

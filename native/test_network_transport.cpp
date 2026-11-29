@@ -50,6 +50,12 @@ int main() {
     RequireNetwork(NativeTransfer(ring, 9, own, error) == 1 && error == 0, "identical upload is idempotent");
     std::wstring remote = config.cache + L"\\player-2.package";
     RequireNetwork(NativeTransfer(ring, 10, remote, error) == 1 && error == 0, "download peer package into isolated cache");
+    const std::wstring retryUpload = config.cache + L"\\actions\\retry-upload.wire";
+    CreateDirectoryW((config.cache + L"\\actions").c_str(), nullptr);
+    WriteFixture(retryUpload, bytes);
+    RequireNetwork(NativeTransfer(ring, 9, retryUpload, error) == 1 && error == 0, "idempotent upload retries transient gateway response");
+    RequireNetwork(NativeTransfer(ring, 10, config.cache + L"\\actions\\retry-download.wire", error) == 1 && error == 0,
+        "download retries transient gateway response");
     TS3Network::FileHandle input(CreateFileW(remote.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
     TS3Network::Sha256 expected; expected.Add(bytes.data(), static_cast<DWORD>(bytes.size()));
     RequireNetwork(input.value != INVALID_HANDLE_VALUE && TS3Network::HashFile(input.value, error) == expected.Finish(), "peer binary bytes must survive HTTP exactly");

@@ -8,6 +8,7 @@ const {sha256, httpError, safeRelative, containedPath, wireTokens, createArtifac
 const {deriveClaims, readClaimSidecar} = require('./server-wire-claims');
 const {ActionCoordinator} = require('./server-action-coordinator');
 const {WorldClock} = require('./server-world-clock');
+const {canonicalPlayerName} = require('./player-name');
 
 const PROTOCOL = 'TS3-MULTIPLAYER/2';
 const F = {DRAIN: 0xffffffc0, CLOCK: 0xffffffc1, CLOCK_REF: 0xffffffc2, REJOIN: 0xffffffc3, FINAL: 0xffffffc4,
@@ -40,7 +41,8 @@ function atomicJson(file, value) {
 }
 
 function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 47647, chatPort = 47648,
-  worldDirectory, storageDirectory = path.resolve(__dirname, '../artifacts/network-server'), compatibility = null, onLog = () => {}} = {}) {
+  worldDirectory, storageDirectory = path.resolve(__dirname, '../artifacts/network-server'), compatibility = null,
+  strictPackages = false, onLog = () => {}} = {}) {
   if (!worldDirectory) throw Error('worldDirectory is required.');
   const world = worldManifest(worldDirectory), expected = compatibility ? compatible(compatibility) : null;
   storageDirectory = path.resolve(storageDirectory); fs.mkdirSync(storageDirectory, {recursive: true});
@@ -52,7 +54,7 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
     if (!/^[a-zA-Z0-9_-]{1,80}$/.test(sessionId)) throw Error('Invalid persisted room identity.');
     const folder = path.join(storageDirectory, sessionId); fs.mkdirSync(folder, {recursive: true});
     const result = {roomId, sessionId, players: [], compatibility: expected || clientCompatibility,
-      saveName: `TS3MP-${sessionId}.sims3`, store: createArtifactStore(path.join(folder, 'artifacts')),
+      saveName: `TS3MP-${sessionId}.sims3`, store: createArtifactStore(path.join(folder, 'artifacts'), {strictPackages}),
       order: restored?.order || 0, repairSequence: restored?.repairSequence || 0, latestAction: new Map(), admitted: new Map(),
       relationships: new Map(restored?.relationships || []), funds: new Map(restored?.funds || []), clock: new WorldClock({snapshot: restored?.clock}),
       journal: path.join(folder, 'commits.jsonl')};
@@ -267,7 +269,7 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
         }
         if (kind === 0xffffffa3) {artifact(`inventory/${event.sim}-${event.actor}.wire`, event.target); artifact(`inventory/${event.sim}-${event.actor}.package`); return {inventory: true};}
         if (kind === 0xffffffa6) {artifact(`actions/${event.sim}-${event.actor}.travel`, event.target); return {};}
-        if (kind === 0xffffffac) {artifact(`events/${event.sim}-${event.actor}.wire`, event.target); return {};}
+        if (kind === 0xffffffac) {artifact(`events/${event.sim}-${event.actor}.wire`, event.target); return {route: false};}
         if (kind >= 0xffffffa9 && kind <= 0xffffffab) return {error: 'legacy-rng-tape-not-supported'};
         if (kind === 0xffffffb2) {if (BigInt(event.target) > 99999999n) return {error: 'invalid-funds-state'}; return {echo: true, funds: true};}
         if (kind === 0xffffffb3) return relationshipReport(event, identity);
@@ -305,6 +307,7 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
     onReject: diagnostic => onLog({type: 'relay-rejected', reason: diagnostic.reason, session: diagnostic.session}),
     onEvent(event) {chat.observeEvent(event);},
     onConnection(session, connected, identity) {
+      onLog({type: 'relay-connection', session, connected, slot: identity?.slot || null});
       if (identity && identity.session === session) {
         identity.connected = connected;
         if (!connected) {identity.retired = true; identity.ready = false; if (!closed) coordinator.depart(session, identity.sim);}
@@ -345,7 +348,8 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
         if (data.fresh !== undefined && typeof data.fresh !== 'boolean') throw httpError(400, 'invalid-fresh-mode');
         if (data.resumeKey !== undefined && typeof data.resumeKey !== 'string') throw httpError(400, 'invalid-resume-key');
         if (data.fresh === true && data.resumeKey !== undefined) throw httpError(400, 'conflicting-join-modes');
-        if (typeof data.name !== 'string' || !data.name.trim() || data.name.length > 64 || /[\x00-\x1f]/.test(data.name)) throw httpError(400, 'invalid-player-name');
+        const playerName = canonicalPlayerName(data.name);
+        if (!playerName || playerName !== data.name) throw httpError(400, 'invalid-player-name');
         const clientCompatibility = compatible(data.compatibility);
         if (expected && !sameCompatibility(expected, clientCompatibility)) throw httpError(409, 'server-compatibility-mismatch');
         if (incompatiblePersistedRoom) {
@@ -386,7 +390,7 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
         } else {
           if (room.players.length >= 2) throw httpError(409, 'room-full-use-resume-key');
           const slot = room.players.length + 1;
-          player = {room, roomId, slot, playerId: String(++nextPlayerId), name: data.name.trim(), sim: String(PlayerSimBase + BigInt(slot)), incarnation: 1, checkpoint: null, restoring: false};
+          player = {room, roomId, slot, playerId: String(++nextPlayerId), name: playerName, sim: String(PlayerSimBase + BigInt(slot)), incarnation: 1, checkpoint: null, restoring: false};
           room.players.push(player); newlyJoined = true;
         }
         resumeKey = crypto.randomBytes(32).toString('hex'); player.resumeHash = sha256(resumeKey);
@@ -427,7 +431,8 @@ function createNetworkServer({host = '127.0.0.1', httpPort = 47649, eventPort = 
         let key; try {key = safeRelative(decodeURIComponent(operation.slice(10)));} catch (error) {if (error.status) throw error; throw httpError(400, 'invalid-path-encoding');}
         if (req.method === 'GET') {const {entry, bytes} = room.store.read(key); return sendBytes(res, bytes, entry.sha256);}
         if (req.method === 'PUT') {
-          const bytes = await readBody(req, key.endsWith('.package') ? 64 * 1024 * 1024 : 4 * 1024 * 1024);
+          const bytes = await readBody(req, key.endsWith('.package') ?
+            (strictPackages ? 2 : 64) * 1024 * 1024 : 4 * 1024 * 1024);
           if (player.retired || player.incarnation !== requestIncarnation || player.token !== requestToken) throw httpError(401, 'connection-incarnation-expired');
           const stored = room.store.put(key, bytes, req.headers['x-content-sha256'], player);
           if (key === `player-${player.slot}-${player.incarnation}.package`) {player.everSpawned = true; persist();}

@@ -28,6 +28,7 @@ class InventoryLoadingImages {
         names[0x69694178E8DA7A51UL] = "AppLocalizedLogo";
         names[0xFC7992143A350C5BUL] = "GameRootBackground";
         names[0x746BC3B0B07111C6UL] = "GamePanelBackground";
+        names[0xB30E1263C4BA8F18UL] = "TheSims3OnlineLoadingArt";
         Directory.CreateDirectory(args[2]);
         IPackage package = Package.OpenPackage(0, Path.GetFullPath(args[1]), false);
         int images = 0;
