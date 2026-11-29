@@ -1,29 +1,59 @@
-# TheSims3Online — multiplayer prototype for The Sims 3
+# TheSims3Online
 
-## Start with one message to your AI agent
+An experimental multiplayer project for The Sims 3. Players run independent game clients on Windows PCs and connect to a shared server. The server distributes the starting save, identifies players, and coordinates their actions. It can run on a player's PC or on a separate machine. The current room supports two players.
 
-Copy the text below to your AI agent:
+## Give this to your coding AI
+
+Copy this message to your coding agent:
 
 ```text
-Work on native Windows with PowerShell. Clone this repository and enter it:
+I want to contribute to TheSims3Online. Work on Windows with PowerShell.
+
 git clone https://github.com/danielvergilio/TheSims3Online.git
 Set-Location .\TheSims3Online
 
-Read AGENTS.md and AI-CONTRIBUTOR-GUIDE.md first. Follow their reading order, including README.md, SETUP-AND-BUILD.md, LIVE-STATE-RESUME.md, and ENGINE-RESEARCH-GUIDE.md. Inspect the current code and explain what works, what remains unproven, which game edition can run today, how to prepare my edition, how to build the DLL and package, how to start two instances, and the next technical milestone. Run git status --short before editing. The clone does not contain artifacts/, EA game DLLs, or a save. Do not assume I own the Steam edition. For EA App or another edition, follow the documented inventory and porting path without bypassing compatibility checks. Do not start the game or change my game installation until I request a real-game test. When I assign a task, implement and validate it while preserving my changes.
+Read AGENTS.md and AI-CONTRIBUTOR-GUIDE.md first and follow their reading order. Explain what works, what remains unproven, the requirements for my game edition, how to prepare and build the mod, how to connect clients to the server, and the next useful task. Check git status --short before editing. Do not assume I own the Steam edition. Do not launch the game or change its installation until I ask for a real-game test. Preserve my existing changes.
 ```
 
-**GitHub About text:** Experimental The Sims 3 multiplayer: two instances, a shared save baseline, a dedicated server, and engine synchronization research.
+## What happens when you join a session
 
-This is an experimental project for two **The Sims 3 Windows Steam 1.67** processes to share a session. It is under development; there is no complete installer or general synchronization guarantee. The repository contains the C# mod, native C++ bridge and chat overlay, Node.js server and launcher, research tools, and selected first-party binaries. Contributors provide their own game installation and save.
+- **You enter from a chosen save.** The server distributes a verified copy of its configured `.sims3` save to each player. The game loads that copy with `-worldFile`, skipping the main menu's save selection. Normal loading still takes place, and the original save is preserved.
+- **Your personal content stays separate.** Each client gets a clean temporary Documents profile containing the multiplayer mod and controlled preferences. Personal mods, custom content, saves, and caches are not copied into the session.
+- **Expansions are disabled for the session.** The native bridge makes the multiplayer game process see only base-game content. It does not uninstall packs or change their files. The mod verifies the actual base-game flags before continuing.
+- **The neighborhood is reserved for players.** The mod removes non-player Sims from the running copy and suppresses systems that generate more NPCs, services, pets, and traffic. Empty households needed internally by the game may remain.
+- **Session controls are restricted.** Buy and Build mode, public cheats, UI saving, Edit Town, and several menus are blocked. The session also controls game speed, autonomy, aging, story progression, and weather. Coverage of every internal game path still needs testing.
+- **Players can chat in real time.** The in-game overlay displays messages and player presence through the session's chat relay, with supported speech bubbles above Sims.
 
-## Status on 11/27/2026
+## Requirements
+
+| Component | What you need |
+| --- | --- |
+| Game and PC | Your own Windows installation of The Sims 3. The current runtime supports the Steam `TS3W.exe` build `1.67.2.024037` (`Code:0.Steam-0.0.32`) with base-game content. Installed expansions are filtered inside the multiplayer process. EA App/1.69 and other editions need a tested port. |
+| Project tools | Git to clone and update the repository; Node.js to run the launcher and server. The scripts use built-in `fetch` and `AbortSignal.timeout`; local validation used Node `v24.18.0`. There is no `npm install` step for the current launcher. |
+| Game components | A compatible third-party ASI loader in `Game\Bin`, the upstream S3MM API 3 component and this project's S3MM interaction observer. The repository includes the first-party mod package, bridge, chat overlay, and window layout tool in [`release/`](release/README.md), but not the loader or upstream S3MM binary. The observer must be prepared against DLLs from your own game build. |
+| Starting world | A `.sims3` save with at least two free residential lots. The server administrator sets `server.worldDirectory`; the save is not included in Git. Clients download separate disposable copies. |
+| Connection | A reachable Node.js server and matching room, version, and component hashes for both clients. The default address `127.0.0.1` serves only the same PC. For another PC, configure `server.bind` and each client's `serverUrl`; allow the configured HTTP, event, and chat ports (defaults: `47649`, `47647`, `47648`). Use a trusted network or protected tunnel until event/chat transport encryption is implemented. |
+| Initial setup | Windows PowerShell, permission to install the native components beside `TS3W.exe` in `Game\Bin` while the game is closed, and internet access to obtain the separate ASI loader and pinned S3MM release. Building the overlay with CMake also downloads its pinned dependencies. |
+
+To **extract game DLLs, build the package, or prepare the S3MM observer**, you also need s3pe/s3pi, the Windows .NET Framework v4 C# compiler (`csc.exe`), and `ildasm.exe` for the IL check. To rebuild the native bridge, overlay, and window tool, use Visual Studio 2022 C++ Build Tools with x86 support and CMake; the overlay's CMake build fetches its pinned Dear ImGui and MinHook sources. REA and Ghidra are optional research tools. See [setup and build](SETUP-AND-BUILD.md) for exact commands and paths.
+
+Copy [`multiplayer.config.example.json`](multiplayer.config.example.json) to `multiplayer.config.json` and set your game path, player name, room, server URL, and server save path. [Start the server and one client per PC](NETWORK-AND-SERVER.md). `New-Multiplayer-Session.cmd` and `Start-TS3-Multiplayer.cmd` are shortcuts for testing **two clients on one PC** through the same network protocol; they are not required for players on separate PCs.
+
+After completing [setup](SETUP-AND-BUILD.md), start the server on its chosen machine and a client on each player's PC:
+
+- On the server machine: `.\Start-Multiplayer-Server.cmd`
+- On each player's PC: `.\Start-TS3-Online.cmd`
+
+A dedicated server can run without The Sims 3 installed if it has a prepared copy of the baseline save and a compatibility manifest generated on a development machine. See [server setup](NETWORK-AND-SERVER.md).
+
+## Current status
 
 - The current protocol is `TS3-MULTIPLAYER/2`, with event relay `/10`. The server assigns identities, admits and orders actions, reserves resources, stores confirmed checkpoints, and coordinates reconnection. Each client still runs the EA engine.
 - Specific `/2` cases passed in two processes on one PC, including `GoHome` with `flags=0` and a server decision. General gameplay, two physical PCs, public internet, and arbitrary in-progress recovery remain unvalidated.
 - The initial save is an **immutable baseline**. Atomic live-world capture and late joining without interrupting live interactions are not implemented. A 16 November experiment transferred three resources from a private `MemoryDB` between processes without `SaveGame`; that establishes resource transport only. See [the research handoff](LIVE-STATE-RESUME.md) and [save research](SAVE-AND-RESUME.md).
 - See [GitHub publication notes](GITHUB-PUBLICATION.md) for what the clone includes and excludes.
 
-## What happens when you start a session
+## Technical details of startup
 
 1. Set `server.worldDirectory` to a **specific `.sims3` save** with at least two free residential lots. Without it, the server searches the configured Documents saves folder, preferring `Sunset Valley.sims3`. The baseline is not included in Git and must remain unchanged during the session.
 2. The server publishes a world manifest. Each client downloads and verifies the files by size and SHA-256, then creates its own `TS3MP-<sessionId>.sims3` copy in a temporary profile. The mod prepares Sims in that running copy.
@@ -58,6 +88,6 @@ The launcher installs the first-party `TS3ChatOverlay.asi` and `TS3RingBridge.as
 
 ## How to contribute
 
-Follow [setup and build](SETUP-AND-BUILD.md) to prepare game DLLs from your installation, build the mod, and start two instances. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI contributor guide](AI-CONTRIBUTOR-GUIDE.md). For REA/Ghidra research and other game editions, see the [engine research guide](ENGINE-RESEARCH-GUIDE.md). Historical `/1` or v35 results are not proof of the current `/2` protocol.
+Follow [setup and build](SETUP-AND-BUILD.md) to prepare game DLLs from your installation, build the mod, and connect clients to the server. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI contributor guide](AI-CONTRIBUTOR-GUIDE.md). For REA/Ghidra research and other game editions, see the [engine research guide](ENGINE-RESEARCH-GUIDE.md). Historical `/1` or v35 results are not proof of the current `/2` protocol.
 
 Do not upload saves, game DLLs or extracted IL, third-party packages, full user logs, or credentials in issues or pull requests. The [release directory](release/README.md) contains first-party native binaries and a mod package without NoIntro; the newly staged builds have not had a real-game test in this round. **The maintainer has chosen not to add a code license yet.** Ask the maintainer before reuse or redistribution beyond the platform's terms; see [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
