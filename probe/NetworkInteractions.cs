@@ -52,6 +52,10 @@ namespace TS3MultiplayerObservation
                 Log("interaction entry cancelled nonplayer local=" + item.Id + " type=" + item.GetType().FullName);
                 return false;
             }
+            // EA queues this on both local replicas to leave SocializingPosture.
+            // It only resets the actor's local stance/bridge and is not a new
+            // player command competing with the social group's Sim claims.
+            if (item is Sim.LeaveConversationImmediately) return true;
             WireAction lineage = MatchWireMember(actor, item);
             if (lineage != null)
             {
@@ -161,6 +165,7 @@ namespace TS3MultiplayerObservation
         private static void CaptureWireAction(Sim actor, InteractionInstance item)
         {
             if (MultiplayerSessionFailed) return;
+            if (item is Sim.LeaveConversationImmediately) return;
             if (RejectSessionPhoneInteraction(item, actor)) return;
             InteractionInstanceParameters parameters = item.GetInteractionParameters();
             uint flags = (uint)parameters.Flags;

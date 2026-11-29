@@ -12,8 +12,10 @@ class ActionCoordinator {
     if (this.pending.has(key)) return {deferred: true};
     const conflicts = this.conflicts(claims);
     if (conflicts.length) {
-      if (conflicts.every(action => action.event.sim === event.sim && action.ownerCompleted && !action.stopped) && this.pending.size < 128) {
-        this.pending.set(key, {event, claims, sessions: new Set(sessions), deadline: this.now() + 15000});
+      if (this.pending.size < 128) {
+        // The client has already queued this command. Keep its place until
+        // the current interaction drains instead of canceling the queued one.
+        this.pending.set(key, {event, claims, sessions: new Set(sessions)});
         return {deferred: true};
       }
       return {rejected: true, reason: 'action-resources-busy'};
@@ -75,7 +77,6 @@ class ActionCoordinator {
   flush() {
     for (const [key, waiting] of [...this.pending]) {
       if (this.pending.get(key) !== waiting) continue;
-      if (this.now() >= waiting.deadline) {this.finishPending(waiting.event, 'action-admission-timeout'); continue;}
       if (this.conflicts(waiting.claims).length) continue;
       this.pending.delete(key); const result = this.propose(waiting.event, waiting.claims, waiting.sessions);
       if (result.granted) this.grant(waiting.event, result.action);

@@ -62,21 +62,21 @@ function prepareSuccessor(f, claims = ['sim:1', 'object:next']) {
   check(f.coordinator.propose(next, ['sim:1'], ['A', 'B']).granted, false, 'departed source command remains terminal');
 }
 
-// Network retries preserve the original proposal deadline and recipient set.
+// Network retries preserve the original recipients. A queued interaction
+// remains pending for the real duration of the action before it.
 {
   const f = fixture(), {first, next} = prepareSuccessor(f);
-  const waiting = f.coordinator.pending.get('1:2'), deadline = waiting.deadline;
-  f.advance(14900);
+  const waiting = f.coordinator.pending.get('1:2');
+  f.advance(300000);
   check(f.coordinator.propose(next, ['sim:1'], ['A', 'B', 'new-session']).deferred, true, 'retry remains deferred');
-  check(f.coordinator.pending.get('1:2').deadline, deadline, 'retry cannot extend admission deadline');
+  check(f.coordinator.pending.get('1:2'), waiting, 'retry keeps original queued proposal');
   check([...f.coordinator.pending.get('1:2').sessions], ['A', 'B'], 'retry cannot add a later connection as replica');
-  f.advance(101); f.coordinator.flush();
-  check(f.rejected, [['2', 'action-admission-timeout']], 'original deadline expires');
-  check(f.finalized, ['2'], 'timed-out command finalized once');
-  check(f.coordinator.propose(next, ['sim:1'], ['A', 'B']).granted, false, 'timed-out root cannot be admitted later');
-  f.coordinator.drained(first, 'B'); f.coordinator.flush();
-  check(f.granted.length, 0, 'late predecessor drain cannot replay timed-out successor');
-  check(f.coordinator.resources.size, 0, 'timeout retains only genuinely active resources');
+  f.coordinator.flush();
+  check(f.rejected, [], 'active predecessor never expires a queued action');
+  f.coordinator.drained(first, 'B');
+  check(f.granted.map(([id]) => id), ['2'], 'queued action starts after both replicas drain');
+  f.coordinator.drained(next, 'A'); f.coordinator.drained(next, 'B');
+  check(f.coordinator.resources.size, 0, 'queued successor releases its resources after draining');
 }
 
 {
@@ -112,16 +112,18 @@ function prepareSuccessor(f, claims = ['sim:1', 'object:next']) {
   check(f.coordinator.propose(a, ['sim:1', 'object:shared'], ['A', 'B']).granted, true, 'first independent author admitted');
   check(f.coordinator.propose(b, ['sim:2', 'object:other'], ['A', 'B']).granted, true, 'different object can run in parallel');
   const conflict = f.coordinator.propose(event(11, '2', 'B'), ['sim:2', 'object:shared'], ['A', 'B']);
-  check(conflict.rejected, true, 'cross-author conflict still refused');
-  check(conflict.reason, 'action-resources-busy', 'conflict remains a soft admission result');
+  check(conflict.deferred, true, 'cross-author queued conflict waits for both occupied resources');
   check(f.coordinator.propose(a, ['sim:1', 'object:shared'], ['A', 'B']).existing, f.coordinator.actions.get('1:10'), 'active retry reuses original group');
   f.coordinator.drained(a, 'A');
   check(f.coordinator.resources.size, 4, 'one local receipt cannot release remote resources');
   f.coordinator.drained(a, 'B'); f.coordinator.drained(a, 'B');
   check(f.finalized, ['10'], 'duplicate final drain is idempotent');
+  check(f.granted.length, 0, 'queued conflict waits for its own actor to drain too');
   check(f.coordinator.propose(a, ['sim:1'], ['A', 'B']).granted, false, 'finalized admitted root cannot restart');
   f.coordinator.drained(b, 'A'); f.coordinator.drained(b, 'B');
+  check(f.granted.map(([id]) => id), ['11'], 'cross-author queued action is granted after conflicts drain');
+  f.coordinator.drained(event(11, '2', 'B'), 'A'); f.coordinator.drained(event(11, '2', 'B'), 'B');
   check(f.coordinator.resources.size, 0, 'both independent groups release their own claims');
 }
 
-console.log(`Action coordinator robustness: ${checks} checks passed; departure, deferred recipients, cancellation, retries, timeout and reentrant finalization.`);
+console.log(`Action coordinator robustness: ${checks} checks passed; departure, deferred recipients, cancellation, retries and reentrant finalization.`);

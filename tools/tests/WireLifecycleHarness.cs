@@ -42,6 +42,7 @@ namespace Sims3.Gameplay.Actors
     [Flags] public enum ExitReason { None=0, HigherPriorityNext=16, UserCanceled=32, Finished=64, CanceledByScript=512 }
     public sealed class Sim : IGameObject
     {
+        public sealed class LeaveConversationImmediately : InteractionInstance { }
         public SimDescription SimDescription;
         public Sims3.Gameplay.ActorSystems.InteractionQueue InteractionQueue;
         public ExitReason ExitReason;
@@ -795,6 +796,40 @@ namespace TS3MultiplayerObservation
             Require(root.Cancelled&&FindWireAction(NetworkSimId(owner.SimDescription),4901).ServerFinalized,"new incarnation terminates roots that referenced the departed Sim");
             Require(!unrelated.Cancelled&&!FindWireAction(NetworkSimId(third.SimDescription),4902).ServerFinalized,"incarnation reset preserves independent players' roots");
             Require(!MultiplayerSessionFailed,"targeted incarnation cleanup never tears down healthy session");
+
+            // EA generates local stance cleanup on each replica after social
+            // interaction. It must not consume a second server command.
+            owner=Fresh(1);remote=Fresh(2);Reset(owner,remote);
+            Sim.LeaveConversationImmediately cleanup=new Sim.LeaveConversationImmediately
+                { Id=5001,GroupId=5001,InstanceActor=remote,Target=owner };
+            remote.InteractionQueue.InteractionList.Add(cleanup);
+            CaptureWireAction(remote,cleanup);
+            Require(GateInteractionExecution(cleanup)&&!cleanup.Cancelled&&sWireOutgoing.Count==0,
+                "remote local conversation cleanup runs without an unadmitted command");
+            cleanup.InstanceActor=owner;
+            CaptureWireAction(owner,cleanup);
+            Require(GateInteractionExecution(cleanup)&&sWireOutgoing.Count==0,
+                "selected Sim conversation cleanup also stays out of server claims");
+
+            owner=Fresh(1);remote=Fresh(2);Reset(owner,remote);
+            root=Item(owner,5011,5011);root.Target=remote;Track(owner,root,5011);
+            owner.InteractionQueue.Remove(root);
+            root.Cancelled=true;root.CancelledReason=ExitReason.UserCanceled;
+            FlushWireLifecycle();
+            Require(FindWireAction(NetworkSimId(owner.SimDescription),5011).Terminal==4&&Count(4)==1,
+                "cancellation remains publishable after the member leaves the queue");
+
+            owner=Fresh(1);remote=Fresh(2);Reset(owner,remote);
+            root=Item(remote,5021,5021);Track(remote,root,5021);
+            remote.InteractionQueue.Remove(root);remote.CurrentInteraction=root;
+            ReceiveWireLifecycle(NetworkSimId(remote.SimDescription),5021,(2UL<<32)|4);
+            Require(root.Cancelled&&remote.ExitReason==ExitReason.UserCanceled,
+                "remote cancellation stops a social member retained only as CurrentInteraction");
+
+            owner=Fresh(1);Reset(owner);root=Item(owner,5031,5031);Track(owner,root,5031);
+            owner.CurrentInteraction=root;Finish(root,true);Passes(3);
+            Require(FindWireAction(NetworkSimId(owner.SimDescription),5031).Released,
+                "stale CurrentInteraction pointer cannot keep a completed group reserved");
 
             Console.WriteLine("WireLifecycleHarness: lifecycle/epoch/admission/drain/finality/clock scenarios passed ("+Assertions+" checks; production lifecycle/capture/callback/coordination code)");
         }

@@ -293,7 +293,8 @@ namespace TS3MultiplayerObservation
             // quadratic Contains work without changing the membership answer.
             Sims3.Gameplay.ActorSystems.InteractionQueue queue = member.Actor.InteractionQueue;
             EqualityComparer<InteractionInstance> comparer = EqualityComparer<InteractionInstance>.Default;
-            if (comparer.Equals(queue.RunningInteraction, member.Interaction) || comparer.Equals(queue.TransitionInteraction, member.Interaction)) return true;
+            if ((!member.Ended && comparer.Equals(member.Actor.CurrentInteraction, member.Interaction)) ||
+                comparer.Equals(queue.RunningInteraction, member.Interaction) || comparer.Equals(queue.TransitionInteraction, member.Interaction)) return true;
             foreach (InteractionInstance queued in queue.InteractionList)
                 if (comparer.Equals(queued, member.Interaction)) return true;
             return false;
@@ -309,6 +310,13 @@ namespace TS3MultiplayerObservation
             foreach (WireAction action in actions)
             {
                 if (action.Released) continue;
+                // A click can remove a member before a later queue snapshot.
+                // Its instance retains UserCanceled even after leaving the list.
+                if (sApplyingWireStops == 0 && action.Terminal != 3 && action.Terminal != 4)
+                    foreach (WireMember member in action.Members)
+                        if (member.Actor != null && member.Actor.SimDescription != null &&
+                            IsLocalPlayerSim(member.Actor.SimDescription) && IsWireUserCancellation(member.Interaction))
+                        { RequestWireCancellation(action, member.Actor); break; }
                 if (HasPendingNetworkTravel(action.Sim, action.Id)) { action.EmptyPasses = 0; continue; }
                 bool live = false;
                 foreach (WireMember member in action.Members)
@@ -364,7 +372,8 @@ namespace TS3MultiplayerObservation
                     WireMember member = members[index];
                     if (!IsWireMemberPresent(member) || member.Interaction.Cancelled) continue;
                     if (!member.Actor.InteractionQueue.CancelInteraction(member.Interaction.Id, reason) &&
-                        (member.Actor.InteractionQueue.IsRunning(member.Interaction, true) || member.Actor.InteractionQueue.TransitionInteraction == member.Interaction))
+                        (member.Actor.CurrentInteraction == member.Interaction ||
+                         member.Actor.InteractionQueue.IsRunning(member.Interaction, true) || member.Actor.InteractionQueue.TransitionInteraction == member.Interaction))
                     {
                         member.Interaction.Cancelled = true;
                         member.Interaction.CancelledReason = reason;

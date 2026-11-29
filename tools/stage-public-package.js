@@ -11,17 +11,13 @@ const manifest = path.join(root, 'release', 'manifest.json');
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 const bytes = fs.readFileSync(source);
 fs.mkdirSync(path.dirname(destination), {recursive: true});
-const previous = '172d0b967a7e7f0025494efdc3fadfb53f6b63a48c18ccee0d797a4b69342ebb';
 const result = {file: `release/${name}`, bytes: bytes.length, sha256: hash(bytes),
   source: 'artifacts/github-build/TS3MultiplayerObservation-no-nointro.package', includesNoIntro: false,
   scope: 'Package compilado do mod sem NoIntro; bridge, overlay, S3MM e save nao incluidos.'};
-if (fs.existsSync(manifest)) {
-  const existing = JSON.parse(fs.readFileSync(manifest, 'utf8'));
-  if (existing.sha256 !== previous && existing.sha256 !== result.sha256)
-    throw Error('Manifesto anterior difere. Revise a release antes de substitui-lo.');
-}
+const existing = fs.existsSync(manifest) ? JSON.parse(fs.readFileSync(manifest, 'utf8')) : null;
+if (existing && existing.file !== result.file) throw Error('O manifesto aponta para outro package.');
 if (fs.existsSync(destination) && !fs.readFileSync(destination).equals(bytes)) {
-  if (hash(fs.readFileSync(destination)) !== previous || !fs.existsSync(path.join(root, 'artifacts', name)))
+  if (!existing || hash(fs.readFileSync(destination)) !== existing.sha256 || !fs.existsSync(path.join(root, 'artifacts', name)))
     throw Error('O package da release difere do build local. Revise a nova versao antes de substitui-lo.');
   fs.copyFileSync(source, destination);
 } else if (!fs.existsSync(destination)) fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL);
