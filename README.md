@@ -94,4 +94,6 @@ The launcher installs the first-party `TS3ChatOverlay.asi` and `TS3RingBridge.as
 
 Follow [setup and build](SETUP-AND-BUILD.md) to prepare game DLLs from your installation, build the mod, and connect clients to the server. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [AI contributor guide](AI-CONTRIBUTOR-GUIDE.md). For REA/Ghidra research and other game editions, see the [engine research guide](ENGINE-RESEARCH-GUIDE.md). Historical `/1` or v35 results are not proof of the current `/2` protocol.
 
+[Loading music research](LOADING-MUSIC.md) identifies the base-game audio resources and explains how a future approved replacement package can enter clean temporary profiles.
+
 Do not upload additional saves, game DLLs or extracted IL, third-party packages, full user logs, or credentials in issues or pull requests. The [release directory](release/README.md) contains the first-party binaries; the included save and newly staged build combination still need a real-game multiplayer test. **The maintainer has chosen not to add a code license yet.** Ask the maintainer before reuse or redistribution beyond the platform's terms; see [GitHub's licensing guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
