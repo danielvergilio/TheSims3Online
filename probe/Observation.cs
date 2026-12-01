@@ -228,7 +228,7 @@ namespace TS3MultiplayerObservation
                 StartBaselinePreparation();
                 SchedulePlayerBootstrap();
                 if (MultiplayerSessionFailed) return;
-                if (PlayerModeEnabled) { ApplySessionPolicy(); LogSessionPolicy(); }
+                if (PlayerModeEnabled) { RestorePlayerNormalSpeed(); ApplySessionPolicy(); LogSessionPolicy(); }
                 Unsubscribe();
                 sEventCount = 0;
                 sSelected = EventTracker.AddListener(EventTypeId.kEventSimSelected, OnEvent);

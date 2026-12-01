@@ -32,6 +32,10 @@ function loadConfig(file = process.env.TS3_MP_CONFIG || path.join(root, 'multipl
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(config.room)) throw Error('Nome da sala invalido.');
   config.playerName = canonicalPlayerName(config.playerName);
   if (!config.playerName) throw Error('Nome de jogador invalido: use 2 a 24 letras latinas ou numeros, separados por espacos simples.');
+  for (const option of ['openCasWhenNoSavedSim', 'recoverPersonalSim']) {
+    if (config[option] === undefined) config[option] = true;
+    if (typeof config[option] !== 'boolean') throw Error(`${option} deve ser true ou false.`);
+  }
   return config;
 }
 

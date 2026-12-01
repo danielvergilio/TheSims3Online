@@ -5,6 +5,7 @@ const {root, request, protocol, fileHash, networkEnvironment, leaveNetworkClient
 const {gameArguments} = require('./game-startup');
 const {recordRunningProfile, assertProfileAvailable} = require('./network-recovery-client');
 const {assertSupportedGameVersion} = require('./game-version-policy');
+const personalSim = require('./personal-sim-template');
 
 function assertGamesClosed() {
   const listing = execFileSync('tasklist.exe', ['/FI', 'IMAGENAME eq TS3W.exe', '/FO', 'CSV', '/NH'], {encoding: 'utf8'});
@@ -69,6 +70,9 @@ function launchClient(config, client, {runtimeProfile, startProcess = spawn} = {
   runtimeProfile.verify();
   assertProfileAvailable(config, client.identityDocuments || client.documents);
   fs.mkdirSync(path.join(client.documents, 'Electronic Arts/The Sims 3/Library'), {recursive: true});
+  const personalSimStartup = personalSim.prepareStartup(client, runtimeProfile.gameDirectory, config);
+  if (personalSimStartup.openCas)
+    fs.writeFileSync(path.join(runtimeProfile.gameDirectory, 'Library', 'TS3MP-open-cas.flag'), '', {flag: 'wx'});
   const env = networkEnvironment(client);
   const child = startProcess(config.gameExecutable, gameArguments(client.saveName, {
     windowed: process.env.TS3_LAUNCHER_FULLSCREEN !== '1'}), {
@@ -77,6 +81,8 @@ function launchClient(config, client, {runtimeProfile, startProcess = spawn} = {
   });
   const done = new Promise((resolve, reject) => {child.once('error', reject); child.once('exit', resolve);});
   const started = new Promise((resolve, reject) => {child.once('spawn', resolve); child.once('error', reject);});
+  const stopTemplateWatch = personalSim.watch(client, runtimeProfile.gameDirectory, undefined, {capture: personalSimStartup.openCas});
+  done.finally(stopTemplateWatch).catch(() => {});
   started.then(() => {
     const clear = recordRunningProfile(config, client, child.pid);
     done.finally(clear).catch(() => {});

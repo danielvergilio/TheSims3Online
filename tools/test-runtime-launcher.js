@@ -25,6 +25,8 @@ async function run() {
     check(executable === config.gameExecutable && args.includes('-worldFile:"TS3MP-fixture.sims3"'), 'save startup remains intact');
     check(options.env.TS3_TEST_DOCUMENTS === profile.documents && options.env.TS3_MP_DOCUMENTS === profile.documents,
       'even the first player redirects engine and mod into the clean runtime');
+    check(fs.existsSync(path.join(profile.gameDirectory, 'Library', 'TS3MP-open-cas.flag')),
+      'a new player without a personal package opens the customized CAS by default');
     process.nextTick(() => child.emit('spawn')); return child;
   };
   try {

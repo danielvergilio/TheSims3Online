@@ -2,6 +2,8 @@
   "serverUrl": "http://127.0.0.1:47649",
   "room": "test",
   "playerName": "Player",
+  "openCasWhenNoSavedSim": true,
+  "recoverPersonalSim": true,
   "gameExecutable": "C:/Program Files (x86)/Steam/steamapps/common/The Sims 3/Game/Bin/TS3W.exe",
   "documents": null,
   "contentFiles": [],

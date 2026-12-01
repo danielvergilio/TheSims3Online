@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Text;
 using Sims3.Gameplay;
 using Sims3.Gameplay.Actors;
@@ -10,6 +11,7 @@ using Sims3.Gameplay.Interactions;
 using Sims3.SimIFace;
 using Sims3.SimIFace.CAS;
 using Sims3.SimIFace.CustomContent;
+using Sims3.UI.CAS;
 
 namespace TS3MultiplayerObservation
 {
@@ -21,6 +23,13 @@ namespace TS3MultiplayerObservation
         private static bool sPlayerTaskQueued;
         private static bool sPlayerExported, sPlayerAnnouncementPublished;
         private static bool sPlayerSelected;
+        private static bool sPlayerCreationPending, sPlayerCreationClosed, sPlayerCreationCanceled;
+        private static bool sPlayerOpenCas;
+        private static CASLogic sPlayerCreationLogic;
+        private static ICASModel sPlayerCASRandomizedModel;
+        private static readonly PropertyInfo sPlayerCASPreview = typeof(CASLogic).GetProperty("PreviewSim", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly MethodInfo sPlayerCASSetState = typeof(CASController).GetMethod("SetCurrentState",
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
         private static bool sPlayerConfigAttempted;
         private static bool sPlayerLibraryCreated;
         private static int sPlayerSlot;
@@ -95,6 +104,7 @@ namespace TS3MultiplayerObservation
             sPlayerDisplayName = PlayerConfigurationString(144, 64);
             sPlayerSessionDirectory = PlayerConfigurationString(272, 1024);
             sPlayerLibrary = PlayerConfigurationString(2320, 1024);
+            sPlayerOpenCas = NativeFileExists(sPlayerLibrary + "\\TS3MP-open-cas.flag");
             if (sPlayerSlot == 0 || String.IsNullOrEmpty(sPlayerIdentity) || String.IsNullOrEmpty(sPlayerSessionDirectory))
             { FailMultiplayerSession("BOOTSTRAP_CONFIG", "Configuracao multiplayer sem slot, identidade ou diretorio de sessao."); return; }
             if (sPlayerIdentity != (PlayerNetworkTransportEnabled ? "player-" + sPlayerSlot : (sPlayerSlot == 1 ? "host" : "guest")))
@@ -148,6 +158,11 @@ namespace TS3MultiplayerObservation
 
         private static void ResetPlayerBootstrap()
         {
+            StopPlayerCASRandomizedGuard();
+            if (sPlayerCreationLogic != null) sPlayerCreationLogic.ClosingDown -= OnPlayerCreationClosed;
+            sPlayerCreationLogic = null;
+            sPlayerCreationPending = sPlayerCreationClosed = sPlayerCreationCanceled = false;
+            sPlayerOpenCas = true;
             sPlayerRegistrationPublished = false;
             sPlayerMode = false;
             sPlayerTaskQueued = false;
@@ -217,6 +232,7 @@ namespace TS3MultiplayerObservation
         private static bool CheckPlayerBootstrapDeadline()
         {
             if (MultiplayerSessionFailed) return false;
+            if (sPlayerCreationPending) return true;
             if (!sPlayerMode || PlayerBootstrapComplete) return true;
             if (!MultiplayerBootstrapDeadlineReached(sPlayerSelected && sPlayerExported, PlayerBootstrapComplete, sPlayerAttempts, sPlayerBootstrapPumps)) return true;
             FailMultiplayerSession("BOOTSTRAP_TIMEOUT", "Inicializacao multiplayer incompleta apos " + sPlayerAttempts +
@@ -253,14 +269,16 @@ namespace TS3MultiplayerObservation
             {
                 if (MultiplayerSessionFailed || !sPlayerMode) return;
                 if (!CheckPlayerBootstrapDeadline()) return;
+                Sim starter = sPlayerCreationPending ?
+                    (Sim.ActiveActor == null ? PlumbBob.SelectedActor : Sim.ActiveActor) : WaitForPlayerWorldState();
+                if (starter == null || GameStates.GetInWorldSubState() == null) return;
                 sPlayerAttempts++;
-                if (Sim.ActiveActor == null) return;
                 // The selected household from the base save is temporary, but
                 // its jobs can create a boss before the dead-world sweep runs.
-                if (Sim.ActiveActor.SimDescription != null && Sim.ActiveActor.SimDescription.Household != null)
-                    foreach (SimDescription description in Sim.ActiveActor.SimDescription.Household.AllSimDescriptions)
+                if (starter.SimDescription != null && starter.SimDescription.Household != null)
+                    foreach (SimDescription description in starter.SimDescription.Household.AllSimDescriptions)
                         RemoveStartingCareer(description);
-                if (!PreparePlayerSpawnPositions(Sim.ActiveActor)) return;
+                if (!PreparePlayerSpawnPositions(starter)) return;
                 if (!sPlayerLibraryCreated)
                 {
                     if (!NativeCreateDirectory(sPlayerLibrary)) throw new InvalidOperationException("native Library creation failed");
@@ -277,22 +295,56 @@ namespace TS3MultiplayerObservation
                     }
                     else
                     {
-                    Lot home = sPlayerLots[sPlayerSlot];
-                    if (home.Household != null) throw new InvalidOperationException("reserved home is already occupied");
-                    own = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, RandomUtil.CoinFlip() ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
-                    if (own == null) throw new InvalidOperationException("Genetics.MakeSim returned null");
-                    Genetics.AssignRandomTraits(own);
-                    own.FirstName = SimUtils.GetRandomGivenName(own.IsMale, GameUtils.GetCurrentWorld());
-                    own.LastName = SimUtils.GetRandomFamilyName(GameUtils.GetCurrentWorld());
-                    Household house = Household.Create();
-                    house.SetName(String.IsNullOrEmpty(sPlayerDisplayName) ? "Jogador " + sPlayerSlot : sPlayerDisplayName);
-                    house.BioText = PlayerMarker(sPlayerSlot);
-                    house.Add(own);
-                    sPlayerSims.Add(sPlayerSlot, own);
-                    sPlayerHouseholds.Add(sPlayerSlot, house);
-                    home.MoveIn(house);
-                    Log("player created slot=" + sPlayerSlot + " sim=" + own.SimDescriptionId + " name=" + own.FullName + " household=" + house.HouseholdId + " members=" + house.SimDescriptions.Count + " lot=" + home.LotId);
+                        Lot home = sPlayerLots[sPlayerSlot];
+                        if (home.Household != null) throw new InvalidOperationException("reserved home is already occupied");
+                        own = ImportPersonalSimTemplate();
+                        Household house;
+                        if (own == null)
+                        {
+                            own = Genetics.MakeSim(CASAgeGenderFlags.YoungAdult, RandomUtil.CoinFlip() ? CASAgeGenderFlags.Male : CASAgeGenderFlags.Female, GameUtils.GetCurrentWorld(), uint.MaxValue);
+                            if (own == null) throw new InvalidOperationException("Genetics.MakeSim returned null");
+                            Genetics.AssignRandomTraits(own);
+                            own.FirstName = SimUtils.GetRandomGivenName(own.IsMale, GameUtils.GetCurrentWorld());
+                            own.LastName = SimUtils.GetRandomFamilyName(GameUtils.GetCurrentWorld());
+                            house = Household.Create();
+                            house.Add(own);
+                        }
+                        else house = own.Household;
+                        house.SetName(String.IsNullOrEmpty(sPlayerDisplayName) ? "Jogador " + sPlayerSlot : sPlayerDisplayName);
+                        house.BioText = PlayerMarker(sPlayerSlot);
+                        sPlayerSims.Add(sPlayerSlot, own);
+                        sPlayerHouseholds.Add(sPlayerSlot, house);
+                        if (sPlayerOpenCas)
+                        {
+                            Log("player prepared for CAS slot=" + sPlayerSlot + " sim=" + own.SimDescriptionId + " household=" + house.HouseholdId);
+                            OpenPlayerCreationCAS(own);
+                            return;
+                        }
+                        if (!ValidatePersonalSim(own))
+                        { FailMultiplayerSession("PLAYER_CREATION_INVALID", "O Sim inicial nao atende as regras do multiplayer."); return; }
+                        home.MoveIn(house);
+                        sPlayerAttempts = sPlayerBootstrapPumps = 0;
+                        Log("player entered world without CAS slot=" + sPlayerSlot + " sim=" + own.SimDescriptionId +
+                            " household=" + house.HouseholdId + " lot=" + home.LotId);
                     }
+                }
+                if (sPlayerCreationPending)
+                {
+                    if (!sPlayerCreationClosed || GameStates.IsCasState) return;
+                    if (sPlayerCreationCanceled)
+                    { FailMultiplayerSession("PLAYER_CREATION_CANCELED", "A criacao do Sim foi cancelada. Inicie uma nova sessao para criar o jogador."); return; }
+                    if (own == null || !own.IsValidDescription || own.Household == null ||
+                        own.Household.SimDescriptions.Count != 1 || own.Household.SimDescriptions[0] != own ||
+                        own.Age != CASAgeGenderFlags.YoungAdult || own.CreatedSim != null ||
+                        !ValidatePersonalSim(own))
+                    { FailMultiplayerSession("PLAYER_CREATION_INVALID", "O CAS nao retornou um unico Sim valido ainda fora do mundo."); return; }
+                    Lot home = sPlayerLots[sPlayerSlot];
+                    if (home.Household != null) throw new InvalidOperationException("reserved home is already occupied after CAS");
+                    home.MoveIn(own.Household);
+                    sPlayerCreationPending = false;
+                    sPlayerAttempts = sPlayerBootstrapPumps = 0;
+                    Log("player creation confirmed slot=" + sPlayerSlot + " sim=" + own.SimDescriptionId +
+                        " name=" + own.FullName + " household=" + own.Household.HouseholdId + " lot=" + home.LotId);
                 }
                 Sim local = EnsurePlayerInstance(sPlayerSlot, own);
                 if (local != null && !ApplyOwnPlayerRecovery(local)) return;
@@ -317,6 +369,238 @@ namespace TS3MultiplayerObservation
                 sPlayerTaskQueued = false;
                 CheckPlayerBootstrapDeadline();
             }
+        }
+
+        private static Sim WaitForPlayerWorldState()
+        {
+            DateTime deadline = DateTime.UtcNow.AddMinutes(2);
+            while (!MultiplayerSessionFailed && sPlayerMode)
+            {
+                Sim starter = Sim.ActiveActor == null ? PlumbBob.SelectedActor : Sim.ActiveActor;
+                if (GameStates.GetInWorldSubState() != null)
+                {
+                    LockSessionSpeed();
+                    if (starter != null) return starter;
+                }
+                if (DateTime.UtcNow >= deadline)
+                {
+                    FailMultiplayerSession("PLAYER_WORLD_ENTRY", "O save nao disponibilizou a familia provisoria para abrir o CAS.");
+                    return null;
+                }
+                Simulator.Sleep(0);
+            }
+            return null;
+        }
+
+        private static void ShowPlayerCASLoading()
+        {
+            // SessionUiPolicy blocks ordinary modal dialogs. This EA transition
+            // screen is safe to construct while the save/menu guards stay active.
+            bool modalsEnabled = Sims3.UI.ModalDialog.EnableModalDialogs;
+            try
+            {
+                Sims3.UI.ModalDialog.EnableModalDialogs = true;
+                CASExitLoadScreen.Show(false);
+            }
+            finally { Sims3.UI.ModalDialog.EnableModalDialogs = modalsEnabled; }
+        }
+
+        private static void ClosePlayerCASLoadingOnEntry()
+        {
+            DateTime deadline = DateTime.UtcNow.AddMinutes(2);
+            DateTime nextTransitionRequest = DateTime.UtcNow.AddSeconds(5);
+            DateTime casEntered = DateTime.MinValue, previewReady = DateTime.MinValue;
+            while (sPlayerCreationPending && !sPlayerCreationClosed && !MultiplayerSessionFailed)
+            {
+                if (DateTime.UtcNow >= deadline)
+                { FailMultiplayerSession("PLAYER_CAS_ENTRY", "O editor de Sims nao abriu depois do carregamento."); break; }
+                if (GameStates.IsCasState)
+                {
+                    if (casEntered == DateTime.MinValue) casEntered = DateTime.UtcNow;
+                    if (previewReady == DateTime.MinValue && sPlayerCASPreview != null && sPlayerCreationLogic != null &&
+                        sPlayerCASPreview.GetValue(sPlayerCreationLogic, null) != null) previewReady = DateTime.UtcNow;
+                    if ((previewReady != DateTime.MinValue && (DateTime.UtcNow - previewReady).TotalSeconds >= 2) ||
+                        (DateTime.UtcNow - casEntered).TotalSeconds >= 8) break;
+                }
+                else if (DateTime.UtcNow >= nextTransitionRequest && GameStates.GetInWorldSubState() != null)
+                {
+                    GameStates.TransitionToCASMode();
+                    nextTransitionRequest = DateTime.UtcNow.AddSeconds(5);
+                }
+                Simulator.Sleep(0);
+            }
+            if (sPlayerCreationPending && !sPlayerCreationClosed && !MultiplayerSessionFailed && GameStates.IsCasState)
+                EnforceSessionUiPolicy();
+            CASExitLoadScreen.Close();
+            DateTime closeDeadline = DateTime.UtcNow.AddSeconds(15);
+            while (CASExitLoadScreen.Loading() && DateTime.UtcNow < closeDeadline &&
+                sPlayerCreationPending && !sPlayerCreationClosed && !MultiplayerSessionFailed)
+                Simulator.Sleep(0);
+            if (CASExitLoadScreen.Loading())
+            { Log("player CAS loading screen still active after close request"); return; }
+            if (sPlayerCreationPending && !sPlayerCreationClosed && !MultiplayerSessionFailed && GameStates.IsCasState)
+            {
+                CASController controller = CASController.Singleton;
+                if (controller != null && sPlayerCASSetState != null)
+                    try
+                    {
+                        bool changed = (bool)sPlayerCASSetState.Invoke(controller, new object[] { CASState.Basics });
+                        // SetCurrentState prepares the sheet but does not activate it.
+                        // EA calls Activate after selecting Basics when a Sim is added.
+                        controller.Activate(false);
+                        sPlayerCASRandomizedModel = Sims3.UI.Responder.Instance.CASModel;
+                        sPlayerCASRandomizedModel.OnSimRandomized += OnPlayerCASRandomized;
+                        Log("player CAS basics selected changed=" + changed + " state=" + controller.CurrentState.mTopState + "/" + controller.CurrentState.mMidState);
+                    }
+                    catch (Exception error) { Log("player CAS basics selection failed " + error.GetType().Name + " " + error.Message); }
+                EnforceSessionUiPolicy();
+                StartSessionCASAgeTick();
+            }
+        }
+
+        private static void OnPlayerCASRandomized()
+        {
+            if (!sPlayerCreationPending || !GameStates.IsCasState || sPlayerCASRandomizedModel == null) return;
+            try
+            {
+                if (sPlayerCASRandomizedModel.Age != CASAgeGenderFlags.YoungAdult)
+                    sPlayerCASRandomizedModel.Age = CASAgeGenderFlags.YoungAdult;
+                Simulator.AddObject(new OneShotFunctionTask(new Function(ReapplyPlayerCASAgeButtons)));
+                Log("player CAS randomize kept young adult and age buttons blocked");
+            }
+            catch (Exception error)
+            { FailMultiplayerSession("PLAYER_CAS_RANDOMIZE_GUARD", error.GetType().Name + ": " + error.Message); }
+        }
+
+        private static void ReapplyPlayerCASAgeButtons()
+        {
+            if (!sPlayerCreationPending || !GameStates.IsCasState || sSessionCASBasicsInstance == null) return;
+            object basics = sSessionCASBasicsInstance.GetValue(null);
+            if (basics != null) GuardSessionCASAgeButtons(basics);
+        }
+
+        private static void StopPlayerCASRandomizedGuard()
+        {
+            if (sPlayerCASRandomizedModel == null) return;
+            sPlayerCASRandomizedModel.OnSimRandomized -= OnPlayerCASRandomized;
+            sPlayerCASRandomizedModel = null;
+        }
+
+        private static bool ValidatePersonalSim(SimDescription sim)
+        {
+            if (sim == null || !sim.IsValidDescription || sim.Age != CASAgeGenderFlags.YoungAdult ||
+                sim.Species != CASAgeGenderFlags.Human || sim.CreatedSim != null ||
+                sim.Household == null || sim.Household.SimDescriptions.Count != 1 ||
+                sim.Household.SimDescriptions[0] != sim || sim.GetOutfitCount(OutfitCategories.Everyday) == 0)
+                return false;
+            foreach (OutfitCategories category in Enum.GetValues(typeof(OutfitCategories)))
+            {
+                uint flag = (uint)category;
+                if (flag == 0 || (flag & (flag - 1)) != 0) continue;
+                int count = sim.GetOutfitCount(category);
+                if (count > 32) return false;
+                for (int index = 0; index < count; index++)
+                {
+                    SimOutfit outfit = sim.GetOutfit(category, index);
+                    if (outfit == null) return false;
+                    foreach (CASPart part in outfit.Parts)
+                    {
+                        ResourceKeyContentCategory type = Sims3.UI.UIUtils.GetCustomContentType(part.Key);
+                        if ((type & ResourceKeyContentCategory.kResourceKeyContentCategoryMask) != ResourceKeyContentCategory.kInstalled ||
+                            Sims3.UI.UIUtils.ExtractProductVersion(type) != ProductVersion.BaseGame) return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        private static SimDescription ImportPersonalSimTemplate()
+        {
+            const string package = "TS3MP_personal_template.package";
+            string source = sPlayerLibrary + "\\" + package;
+            if (!NativeFileExists(source)) return null;
+            ulong contentId = 0;
+            Household house = null;
+            bool adopted = false;
+            try
+            {
+                contentId = DownloadContent.ImportHouseholdContentsFromExportBin(package);
+                if (contentId == 0) throw new InvalidOperationException("template package could not be opened");
+                HouseholdContents contents = new HouseholdContents();
+                if (!DownloadContent.ImportHouseholdContents(contents, contentId)) throw new InvalidOperationException("template import failed");
+                house = contents.Household;
+                SimDescription sim = house != null && house.SimDescriptions.Count == 1 ? house.SimDescriptions[0] : null;
+                if (!ValidatePersonalSim(sim)) throw new InvalidOperationException("template contains unsupported Sim or CAS content");
+                sImportedPlayerContentIds[sPlayerSlot] = contentId;
+                adopted = true;
+                Log("player personal template accepted sim=" + sim.SimDescriptionId);
+                return sim;
+            }
+            catch (Exception error)
+            {
+                Log("player personal template rejected " + error.GetType().Name + " " + error.Message);
+                if (house != null) house.Destroy();
+                int separator = Math.Max(sPlayerLibrary.LastIndexOf('\\'), sPlayerLibrary.LastIndexOf('/'));
+                if (separator > 0) NativeFileRequest(6, sPlayerLibrary.Substring(0, separator) + "\\TS3MP-template-rejected.flag", String.Empty);
+                return null;
+            }
+            finally { if (!adopted && contentId != 0) DownloadContent.DeleteHouseholdContents(contentId); }
+        }
+
+        private static void OpenPlayerCreationCAS(SimDescription own)
+        {
+            CASLogic logic = CASLogic.GetSingleton();
+            CASChangeReporter.Instance.ClearChanges();
+            logic.CASMode = CASMode.Full;
+            logic.LoadSim(own, OutfitCategories.Everyday, 0);
+            logic.UseTempSimDesc = true;
+            logic.ClosingDown += OnPlayerCreationClosed;
+            sPlayerCreationLogic = logic;
+            sPlayerCreationPending = true;
+            sPlayerCreationClosed = sPlayerCreationCanceled = false;
+            ShowPlayerCASLoading();
+            GameStates.TransitionToCASMode();
+            Simulator.AddObject(new OneShotFunctionTask(new Function(ClosePlayerCASLoadingOnEntry)));
+            Log("player CAS requested slot=" + sPlayerSlot + " sim=" + own.SimDescriptionId + " instantiated=" + (own.CreatedSim != null));
+        }
+
+        private static void ResumePlayerCreationAfterCAS()
+        {
+            try
+            {
+                DateTime returnDeadline = DateTime.UtcNow.AddMinutes(2);
+                while (sPlayerCreationPending && !MultiplayerSessionFailed)
+                {
+                    if (GameStates.IsLiveState) break;
+                    if (DateTime.UtcNow >= returnDeadline)
+                    { FailMultiplayerSession("PLAYER_CAS_RETURN", "O jogo nao voltou ao mundo depois do editor de Sims."); return; }
+                    Simulator.Sleep(0);
+                }
+                if (!sPlayerCreationPending || MultiplayerSessionFailed) return;
+                // CAS replaces the scene window and returns the base save in Pause.
+                // Reattach the live tick and release the inherited pause before
+                // asking the normal bootstrap task to place or export the Sim.
+                SubscribeUiTick();
+                LockSessionSpeed();
+                ScheduleNetworkPump();
+                QueuePlayerBootstrapTask();
+            }
+            catch (Exception ex)
+            { FailMultiplayerSession("PLAYER_CREATION_RETURN", ex.GetType().Name + ": " + ex.Message); }
+        }
+
+        private static void OnPlayerCreationClosed()
+        {
+            StopPlayerCASRandomizedGuard();
+            RestoreSessionCASAgeTick();
+            RestoreSessionCASTriggers();
+            if (sPlayerCreationLogic != null) sPlayerCreationLogic.ClosingDown -= OnPlayerCreationClosed;
+            sPlayerCreationLogic = null;
+            sPlayerCreationCanceled = CASChangeReporter.Instance.CasCancelled;
+            sPlayerCreationClosed = true;
+            Log("player CAS closed slot=" + sPlayerSlot + " canceled=" + sPlayerCreationCanceled);
+            ShowPlayerCASLoading();
+            Simulator.AddObject(new OneShotFunctionTask(new Function(ResumePlayerCreationAfterCAS)));
         }
 
         private static void RemoveStartingCareer(SimDescription description)

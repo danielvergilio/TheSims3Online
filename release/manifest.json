@@ -1,7 +1,7 @@
 {
   "file": "release/TS3MultiplayerObservation-v35.package",
-  "bytes": 315562,
-  "sha256": "7d85734ab3e83ec205a898398f9cefb55559a2257ee2652c6e575435ffb384f5",
+  "bytes": 329082,
+  "sha256": "f0a4e4e8abe7daf323f52e3899177590aabb9de15e6e988c7a6e04230abaf9e6",
   "source": "artifacts/github-build/TS3MultiplayerObservation-no-nointro.package",
   "includesNoIntro": false,
   "scope": "Package compilado do mod sem NoIntro; bridge, overlay, S3MM e save nao incluidos."

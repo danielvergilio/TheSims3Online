@@ -16,6 +16,23 @@ The previous behavior was not a clean throwaway profile: the first player used D
 - Create new Saves and Library. The world comes from the server via HTTP, without copying each player's local saves.
 - Does not copy personal Mods, personal Resource.cfg, DCCache, DCBackup, InstalledWorlds, SavedSims, Collections, UserPresets or old caches. None of these folders are deleted or edited in the personal profile.
 
+## Sim selection at the start of a new session
+
+`recoverPersonalSim` controls whether the launcher reads the last personal package. `openCasWhenNoSavedSim` controls whether a player without a package opens the customized CAS. Both default to `true` in `multiplayer.config.json`.
+
+| Recover last Sim | Saved package | Open CAS if no package | Result |
+| --- | --- | --- | --- |
+| Yes | Valid | Either | Load that Sim directly into the world; skip CAS. |
+| Yes | Missing | Yes | Generate a random Sim in CAS; save a personal package after confirmation. |
+| Yes | Missing | No | Generate a random Sim directly in the world; do not save a personal package. |
+| Yes | Rejected | Either | Delete the package and generate a random Sim directly in the world; do not save a personal package. |
+| No | Ignored | Yes | Generate a random Sim in CAS; confirmation replaces the saved personal package. |
+| No | Ignored | No | Generate a random Sim directly in the world; leave any saved personal package untouched. |
+
+The personal package lives under `%LOCALAPPDATA%/TS3Multiplayer/saved-sims`, keyed by the stable `identityDocuments` path. The package and its local HMAC seal are hidden in Explorer. Before staging a package in the temporary Library, the launcher checks its seal and restricted DBPF resources. The game then checks for exactly one uninstantiated young adult human Sim with installed base-game outfit parts. Reconnection to the same session uses the server checkpoint and ignores both options. The hidden attribute and local seal deter accidental edits; they are not a trust boundary against the owner of the PC.
+
+On 30 November 2026, a live Steam 1.67 test created a Sim in the customized CAS, confirmed his first checkpoint, then opened a new session. The launcher staged the personal package, and the mod accepted and selected the same Sim without requesting CAS. The altered-package fallback and the other option combinations passed focused local tests; they have not all been exercised in TS3.
+
 On 11/2/2026, the user explicitly requested NoIntroMaxis. The 14 video resources in this package have been isolated in the canonical source `probe/resources/NoIntroMaxis.package` and are incorporated into the multiplayer package by `tools/embed-nointro.js`. The runtime continues to load only `TS3MultiplayerObservation.package`; no launcher consults or copies personal Mods to obtain NoIntroMaxis. The revised asset has SHA-256 `f640358b905870a85e4eb7a02179efe70bcc82a845887f659df1556f7fa7e645`: just 14 72-byte `B1CC1AF6` resources and a NameMap, with no managed code. The merge includes only the videos and retains the bytes of the original MP resources, including script, XML and NameMap.
 
 `node .\tools\test-nointro.js` passed 14 provenance checks, merge, original package preservation, repetition without duplicates and conflict/changed resource rejection. The clean profile test continues by checking the list of a single package and its hash. This validation is static; the absence of EA/Maxis openings still depends on observation at the next start of the game.

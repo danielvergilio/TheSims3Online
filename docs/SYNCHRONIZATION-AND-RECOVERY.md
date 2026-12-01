@@ -34,6 +34,8 @@ The server stores checkpoints confirmed with the Sim/family package and referenc
 
 Upon resumption, bootstrap imports the family itself before any random creation, applies the inventory through the existing transaction and restores the other checkpoint fields. Items retain their logical identities. The new incarnation announcement allows the survivor to replace an old instance with a single recovered family. Validations after IO and instantiation prevent a task from the previous incarnation from re-registering an obsolete Sim.
 
+The `recoverPersonalSim` and `openCasWhenNoSavedSim` settings apply only to a new session. They do not replace or disable this checkpoint-based reconnection. A random Sim produced by direct world entry is not saved as a personal package; personal packages are created only after confirmation in the customized CAS.
+
 Upon exit, the Sim, his description and his family continue to be removed from the others' game. The recovery state remains on the server. Recovery uses the last confirmed checkpoint: further progress not yet confirmed may be lost. This mechanism does not persist the entire EA world, all batch objects, or the entire simulation of a dedicated instance.
 
 ## Start and return on the same PC

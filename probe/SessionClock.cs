@@ -239,29 +239,14 @@ namespace TS3MultiplayerObservation
 
         private static void LockSessionSpeed()
         {
-            if (!sSessionClockStarted || !PlayerModeEnabled || !GameStates.IsLiveState) return;
+            if (!sSessionClockStarted || !PlayerModeEnabled || GameStates.GetInWorldSubState() == null || GameStates.IsCasState) return;
             if (sSessionSpeedApplying) return;
             sSessionSpeedApplying = true;
             try
             {
-                // A base save may persist Pause. Once Live mode is active, its
-                // inherited pause must not stall bootstrap and clock probes.
-                // Other locks still belong to GameStates or modal systems.
-                if (Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause &&
-                    Sims3.Gameplay.Gameflow.GameSpeedLocked &&
-                    Sims3.Gameplay.Gameflow.sPersistedGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause)
-                {
-                    Sims3.Gameplay.Gameflow.JustUnlockGameSpeed();
-                    Log("session released persisted baseline pause");
-                }
-                if (Sims3.Gameplay.Gameflow.CurrentGameSpeed != Sims3.SimIFace.Gameflow.GameSpeed.Normal)
-                {
-                    if (Sims3.Gameplay.Gameflow.GameSpeedLocked) return;
-                    Sims3.Gameplay.Gameflow.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Normal,
-                        Sims3.Gameplay.Gameflow.SetGameSpeedContext.Automation);
-                }
+                RestorePlayerNormalSpeed();
                 if (Sims3.Gameplay.Gameflow.CurrentGameSpeed != Sims3.SimIFace.Gameflow.GameSpeed.Normal) return;
-                if (!sPlayerSelected) return;
+                if (!sPlayerSelected || !GameStates.IsLiveState) return;
                 if (!Sims3.Gameplay.Gameflow.GameSpeedLocked)
                 {
                     // This API sets the engine lock and notifies the UI with
@@ -278,6 +263,23 @@ namespace TS3MultiplayerObservation
             }
             catch (Exception ex) { SessionPolicyError("normal-speed-lock", ex); }
             finally { sSessionSpeedApplying = false; }
+        }
+
+        private static void RestorePlayerNormalSpeed()
+        {
+            // Release only the pause persisted by the prepared base save.
+            // CAS and other game locks continue to own their transitions.
+            if (Sims3.Gameplay.Gameflow.CurrentGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause &&
+                Sims3.Gameplay.Gameflow.GameSpeedLocked &&
+                Sims3.Gameplay.Gameflow.sPersistedGameSpeed == Sims3.SimIFace.Gameflow.GameSpeed.Pause)
+            {
+                Sims3.Gameplay.Gameflow.JustUnlockGameSpeed();
+                Log("session released persisted baseline pause");
+            }
+            if (Sims3.Gameplay.Gameflow.CurrentGameSpeed != Sims3.SimIFace.Gameflow.GameSpeed.Normal &&
+                !Sims3.Gameplay.Gameflow.GameSpeedLocked)
+                Sims3.Gameplay.Gameflow.SetGameSpeed(Sims3.SimIFace.Gameflow.GameSpeed.Normal,
+                    Sims3.Gameplay.Gameflow.SetGameSpeedContext.Automation);
         }
     }
 }

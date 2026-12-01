@@ -147,6 +147,19 @@ To return to the existing room, use `Start-TS3-Multiplayer.cmd`. To keep one pla
 
 The baseline save must not be updated during the session. The mod blocks UI saving, Buy/Build mode, Edit Town, and controls that would diverge between clients. When an instance closes, its temporary profile is discarded and its log is archived in the local cache. See [README.md](../README.md) and [synchronization and recovery](SYNCHRONIZATION-AND-RECOVERY.md).
 
+For a new session, `multiplayer.config.json` accepts `openCasWhenNoSavedSim` and `recoverPersonalSim`, both booleans defaulting to `true`. With recovery enabled, a valid saved Sim enters the world directly. If no package exists, the CAS option determines whether a random Sim opens in the customized CAS or enters the world directly. If a saved package fails integrity or CAS-content validation, it is deleted and a random Sim enters the world without CAS. With recovery disabled, the saved package is ignored and the CAS option determines the route. Only completion of the customized CAS writes a personal package. A reconnect to the same session always uses the server checkpoint, regardless of these options.
+
+For example, to enter the world without opening CAS while still loading a valid personal Sim, add these properties inside the existing `multiplayer.config.json` object and keep its other settings:
+
+```json
+{
+  "openCasWhenNoSavedSim": false,
+  "recoverPersonalSim": true
+}
+```
+
+These are JSON booleans, not strings. When the package is absent, this example generates a random Sim in the world. If it is rejected, the launcher deletes it and the game generates a random Sim in the world. Neither fallback creates a personal package; only confirmation in the customized CAS does. See the full decision table in [temporary profiles](TEMPORARY-PROFILES.md).
+
 ## Other editions: contribution path
 
 For EA App/1.69 or any build not yet supported, start with the **read-only inventory** with the executable for that edition and record the package version, hashes and directories. Compare S3SA features and managed APIs to supported Steam, then bridge and S3MM native subscriptions/hook sites. The defined policy is the latest version of each supported edition, with build allowed per channel; technical support has not yet been ported. Don't reuse Steam addresses, don't mix DLLs between channels, and don't declare compatibility after changing just one constant. The investigation procedure is in [ENGINE-RESEARCH-GUIDE.md](ENGINE-RESEARCH-GUIDE.md).
